@@ -2,6 +2,11 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.2.3] — 2026-12-17
+
+- Kept all four bottom-navigation names visible with taller items and single-line labels.
+- Added small horizontal gaps between controls and adjacent elements across the app.
+
 ## [1.2.2] — 2026-12-17
 
 - Added consistent breathing room between stacked controls and content across the app.

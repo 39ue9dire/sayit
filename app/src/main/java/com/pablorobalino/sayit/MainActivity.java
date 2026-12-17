@@ -524,7 +524,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout bottomNavigation() {
-        int inset = isLandscape() ? 3 : 6;
+        int inset = isLandscape() ? 3 : 4;
         LinearLayout bar = row(); bar.setGravity(Gravity.CENTER); bar.setPadding(dp(10), dp(inset), dp(10), dp(inset)); bar.setBackgroundColor(0xffffffff);
         addNavItem(bar, "board", "record_voice_over", language.equals("en") ? "Speak" : "Hablar");
         addNavItem(bar, "builder", "edit_note", language.equals("en") ? "Message" : "Mensaje");
@@ -534,13 +534,13 @@ public class MainActivity extends Activity {
     }
 
     private void addNavItem(LinearLayout bar, String id, String glyph, String label) {
-        boolean landscape = isLandscape(), selected = activeTab.equals(id); LinearLayout item = column(); item.setGravity(Gravity.CENTER); item.setPadding(dp(4), dp(landscape ? 2 : 5), dp(4), dp(landscape ? 2 : 5)); item.setBackground(roundRect(selected ? 0xffe9ebf3 : 0xffffffff, 16));
-        TextView icon = materialLabel(glyph, landscape ? 19 : 21, selected ? BLUE : MUTED); icon.setGravity(Gravity.CENTER); item.addView(icon, params(-1, landscape ? 21 : 25));
-        TextView title = text(label, landscape ? 10 : 11, selected ? BLUE : MUTED, selected); title.setGravity(Gravity.CENTER); item.addView(title);
+        boolean landscape = isLandscape(), selected = activeTab.equals(id); LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER); item.setPadding(dp(3), dp(3), dp(3), dp(3)); item.setBackground(roundRect(selected ? 0xffe9ebf3 : 0xffffffff, 16));
+        TextView icon = materialLabel(glyph, landscape ? 20 : 22, selected ? BLUE : MUTED); icon.setGravity(Gravity.CENTER); item.addView(icon, params(-1, landscape ? 23 : 26));
+        TextView title = text(label, landscape ? 11 : 12, selected ? BLUE : MUTED, selected); title.setGravity(Gravity.CENTER); title.setSingleLine(true); title.setEllipsize(android.text.TextUtils.TruncateAt.END); item.addView(title, params(-1, 20));
         String accessibleLabel = id.equals("builder") ? (language.equals("en") ? "Build a message" : "Crear un mensaje") : id.equals("phrases") ? (language.equals("en") ? "My phrases" : "Mis frases") : id.equals("board") ? (language.equals("en") ? "Speak a phrase" : "Hablar una frase") : (language.equals("en") ? "Print cards" : "Imprimir tarjetas");
         item.setContentDescription(accessibleLabel); item.setClickable(true); item.setFocusable(true); item.setSelected(selected);
         item.setOnClickListener(v -> { activeTab = id; buildScreen(); });
-        bar.addView(item, new LinearLayout.LayoutParams(0, dp(landscape ? 48 : 54), 1));
+        bar.addView(item, new LinearLayout.LayoutParams(0, dp(landscape ? 56 : 64), 1));
     }
 
     private TextView materialLabel(String symbol, int size, int color) {
@@ -834,8 +834,18 @@ public class MainActivity extends Activity {
     private Button actionButton(String value, boolean primary) { Button b = new Button(this); b.setText(value); b.setTextSize(accessibleTextSize(13)); b.setAllCaps(false); b.setTypeface(null, Typeface.BOLD); b.setTextColor(primary ? 0xffffffff : BLUE); b.setBackground(roundRect(primary ? BLUE : 0xffe9ebf3, 15)); return b; }
     private TextView text(String value, int size, int color, boolean bold) { TextView t = new TextView(this); t.setText(value); t.setTextSize(accessibleTextSize(size)); t.setTextColor(color); if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); t.setIncludeFontPadding(true); return t; }
     private int accessibleTextSize(int size) { return largeText ? Math.round(size * 1.2f) : size; }
-    private LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
+    private LinearLayout row() { return new SpacedRow(); }
     private LinearLayout column() { return new SpacedColumn(); }
+    private class SpacedRow extends LinearLayout {
+        SpacedRow() { super(MainActivity.this); setOrientation(LinearLayout.HORIZONTAL); }
+        private ViewGroup.LayoutParams withRightGap(ViewGroup.LayoutParams original) {
+            if (!(original instanceof LinearLayout.LayoutParams)) return original;
+            LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams((LinearLayout.LayoutParams) original);
+            if (spaced.rightMargin == 0) spaced.rightMargin = dp(6);
+            return spaced;
+        }
+        @Override public void addView(View child, int index, ViewGroup.LayoutParams params) { super.addView(child, index, withRightGap(params)); }
+    }
     private class SpacedColumn extends LinearLayout {
         SpacedColumn() { super(MainActivity.this); setOrientation(LinearLayout.VERTICAL); }
         private ViewGroup.LayoutParams withBottomGap(ViewGroup.LayoutParams original) {
