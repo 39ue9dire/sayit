@@ -12,6 +12,8 @@ The project is an Android application built to make everyday communication more 
 - Save favorite phrases for quick access
 - Add personal phrases with English and Spanish translations; they are saved on the device
 - Optional text-to-speech using Android's installed speech voices
+- Copy the current phrase with one tap
+- Increase on-screen text size using the header control
 - Print bilingual communication cards using Android's print service
 - Offline access to the board and saved phrases
 
@@ -39,7 +41,7 @@ The app supports Android 6.0 (API 23) and later. The first build may need an int
 
 ## Privacy
 
-Say It does not require an account. The selected language, favorite phrases, and custom phrases are stored locally on the device. Opening the creator's website or using a printer invokes the corresponding Android service.
+Say It does not require an account. The selected language, larger-text preference, favorite phrases, and custom phrases are stored locally on the device. Opening the creator's website or using a printer invokes the corresponding Android service.
 
 ## Project details
 
@@ -58,3 +60,5 @@ Say It does not require an account. The selected language, favorite phrases, and
 ## License
 
 No license has been selected for the Say It source code yet. Until a project license is added, the code is not granted for reuse under an open-source license. The bundled Material Symbols font is separately covered by its included license.
+
+

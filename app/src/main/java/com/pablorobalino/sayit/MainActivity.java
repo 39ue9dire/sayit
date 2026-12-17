@@ -3,6 +3,8 @@ package com.pablorobalino.sayit;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -46,8 +48,8 @@ import java.util.Set;
 import java.text.Normalizer;
 
 public class MainActivity extends Activity {
-    private static final int INK = 0xff25352f, MUTED = 0xff758078, PAPER = 0xfff7f6f1;
-    private static final int GREEN = 0xff245d49;
+    private static final int INK = 0xff171a25, MUTED = 0xff535a6b, PAPER = 0xfff5f6fa;
+    private static final int BLUE = 0xff3949cb;
     private final List<Phrase> phrases = new ArrayList<>();
     private final List<String> categories = Arrays.asList("All", "Needs", "Food", "Health", "Feelings", "People", "Choices", "Activities", "Everyday", "Saved");
     private LinearLayout root, filters;
@@ -55,11 +57,11 @@ public class MainActivity extends Activity {
     private String language = "en", activeCategory = "All", activeTab = "board";
     private String currentEn = "", currentEs = "";
     private int boardIndex;
-    private boolean cardAnimating;
+    private boolean cardAnimating, largeText;
     private LinearLayout flashcard;
     private PhraseIcon flashcardIcon;
     private TextView flashcardCategory, flashcardPhrase, flashcardTranslation, cardCounter;
-    private TextView previousCard, nextCard, favoriteButton, clearSearch;
+    private TextView previousCard, nextCard, favoriteButton, copyButton, clearSearch, displayTextButton;
     private EditText searchInput;
     private String searchQuery = "";
     private final Set<String> favorites = new HashSet<>();
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
         materialSymbols = Typeface.createFromAsset(getAssets(), "fonts/material_symbols_rounded.ttf");
         materialSymbolsFilled = Typeface.createFromAsset(getAssets(), "fonts/material_symbols_rounded_filled.ttf");
         language = prefs.getString("language", "en");
+        largeText = prefs.getBoolean("largeText", false);
         loadPhrases();
         if (state != null) {
             activeTab = state.getString("activeTab", "board"); activeCategory = state.getString("activeCategory", "All");
@@ -159,18 +162,22 @@ public class MainActivity extends Activity {
         LinearLayout shell = column(); shell.setBackgroundColor(PAPER);
         LinearLayout header = row(); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(18), dp(landscape ? 3 : 7), dp(18), dp(landscape ? 3 : 7));
         ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.sayit_logo); logo.setScaleType(ImageView.ScaleType.FIT_CENTER); logo.setContentDescription(language.equals("en") ? "Say It logo" : "Logotipo de Say It");
-        header.addView(logo, params(landscape ? 42 : 54, landscape ? 42 : 54));
-        LinearLayout brand = column(); brand.setGravity(Gravity.CENTER_VERTICAL); brand.setPadding(dp(10), 0, 0, 0);
+        header.addView(logo, params(landscape ? 42 : 46, landscape ? 42 : 46));
+        LinearLayout brand = column(); brand.setGravity(Gravity.CENTER_VERTICAL); brand.setPadding(dp(landscape ? 10 : 8), 0, 0, 0);
         brand.addView(text("Say It", landscape ? 17 : 19, INK, true));
         LinearLayout attribution = row(); attribution.setGravity(Gravity.CENTER_VERTICAL);
-        TextView offline = text(language.equals("en") ? "● OFFLINE" : "● SIN INTERNET", 8, MUTED, true); attribution.addView(offline);
-        TextView websiteCredit = text("pablorobalino.com", landscape ? 9 : 10, GREEN, true); websiteCredit.setPadding(dp(5), 0, 0, 0); websiteCredit.setPaintFlags(websiteCredit.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-        websiteCredit.setContentDescription(language.equals("en") ? "Open Pablo Robalino's website" : "Abrir el sitio web de Pablo Robalino"); websiteCredit.setClickable(true); websiteCredit.setFocusable(true); websiteCredit.setOnClickListener(v -> openWebsite());
+        TextView offline = text(language.equals("en") ? "● OFFLINE" : "● SIN INTERNET", 8, MUTED, true); offline.setContentDescription(language.equals("en") ? "Works offline" : "Funciona sin conexión"); attribution.addView(offline);
+        TextView websiteCredit = text("pablorobalino.com", landscape ? 9 : 10, BLUE, true); websiteCredit.setPadding(dp(5), 0, 0, 0); websiteCredit.setPaintFlags(websiteCredit.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        websiteCredit.setContentDescription(language.equals("en") ? "Open Pablo Robalino's website" : "Abrir el sitio web de Pablo Robalino"); websiteCredit.setClickable(true); websiteCredit.setFocusable(true); websiteCredit.setOnClickListener(v -> openWebsite()); if (!landscape) websiteCredit.setVisibility(View.GONE);
         attribution.addView(websiteCredit); brand.addView(attribution);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        languageButton = text(language.equals("en") ? "EN  ↔  ES" : "ES  ↔  EN", 12, GREEN, true); languageButton.setGravity(Gravity.CENTER); languageButton.setBackground(roundRect(0xffe8f0e8, 18));
+        languageButton = text(language.equals("en") ? "EN  ↔  ES" : "ES  ↔  EN", 12, BLUE, true); languageButton.setGravity(Gravity.CENTER); languageButton.setBackground(roundRect(0xffe9ebf3, 18));
         languageButton.setContentDescription(language.equals("en") ? "Switch language to Spanish" : "Cambiar idioma a inglés");
-        header.addView(languageButton, params(86, landscape ? 38 : 42)); languageButton.setOnClickListener(v -> toggleLanguage());
+        header.addView(languageButton, params(86, landscape ? 48 : 48)); languageButton.setOnClickListener(v -> toggleLanguage());
+        displayTextButton = text(largeText ? "Aa−" : "Aa+", 12, BLUE, true); displayTextButton.setGravity(Gravity.CENTER); displayTextButton.setBackground(roundRect(0xffe9ebf3, 18));
+        displayTextButton.setContentDescription(language.equals("en") ? (largeText ? "Use standard text size" : "Use larger text") : (largeText ? "Usar texto de tamaño normal" : "Aumentar el tamaño del texto"));
+        header.addView(displayTextButton, params(48, 48));
+        displayTextButton.setOnClickListener(v -> { largeText = !largeText; prefs.edit().putBoolean("largeText", largeText).apply(); buildScreen(); displayTextButton.announceForAccessibility(language.equals("en") ? (largeText ? "Larger text enabled" : "Standard text enabled") : (largeText ? "Texto más grande activado" : "Tamaño normal activado")); });
         shell.addView(header);
 
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(PAPER);
@@ -205,30 +212,31 @@ public class MainActivity extends Activity {
                     language.equals("en") ? "Tap to speak. Swipe or use the arrows to browse." : "Toca para hablar. Desliza o usa las flechas para explorar.");
         }
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
-        filters = row(); hs.addView(filters); (landscape ? leftPane : root).addView(hs, params(-1, 44)); renderFilters();
+        filters = row(); hs.addView(filters); (landscape ? leftPane : root).addView(hs, params(-1, 48)); renderFilters();
 
         LinearLayout search = row(); search.setGravity(Gravity.CENTER_VERTICAL); search.setPadding(dp(12), 0, dp(10), 0); search.setBackground(roundRect(0xffffffff, 16));
-        TextView searchIcon = materialLabel("search", 22, MUTED); searchIcon.setGravity(Gravity.CENTER); search.addView(searchIcon, params(34, 46));
-        searchInput = new EditText(this); searchInput.setSingleLine(true); searchInput.setTextSize(15); searchInput.setTextColor(INK); searchInput.setHintTextColor(MUTED);
+        TextView searchIcon = materialLabel("search", 22, MUTED); searchIcon.setGravity(Gravity.CENTER); searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); search.addView(searchIcon, params(48, 48));
+        searchInput = new EditText(this); searchInput.setSingleLine(true); searchInput.setTextSize(accessibleTextSize(15)); searchInput.setTextColor(INK); searchInput.setHintTextColor(MUTED);
         searchInput.setHint(language.equals("en") ? "Search in English or Spanish" : "Buscar en inglés o español"); searchInput.setBackgroundColor(0x00000000); searchInput.setPadding(dp(5), 0, dp(5), 0); searchInput.setText(searchQuery);
         search.addView(searchInput, new LinearLayout.LayoutParams(0, dp(48), 1));
-        clearSearch = materialLabel("close", 20, MUTED); clearSearch.setGravity(Gravity.CENTER); clearSearch.setContentDescription(language.equals("en") ? "Clear search" : "Borrar búsqueda"); search.addView(clearSearch, params(40, 44));
+        clearSearch = materialLabel("close", 20, MUTED); clearSearch.setGravity(Gravity.CENTER); clearSearch.setMinimumHeight(dp(48)); clearSearch.setMinimumWidth(dp(48)); clearSearch.setContentDescription(language.equals("en") ? "Clear search" : "Borrar búsqueda"); search.addView(clearSearch, params(48, 48));
         clearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE); clearSearch.setOnClickListener(v -> searchInput.setText(""));
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { searchQuery = s.toString(); boardIndex = 0; clearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE); renderBoard(); }
             @Override public void afterTextChanged(Editable s) { }
         });
-        LinearLayout.LayoutParams searchParams = params(-1, landscape ? 44 : 48); searchParams.topMargin = dp(landscape ? 6 : 10); (landscape ? leftPane : root).addView(search, searchParams);
+        LinearLayout.LayoutParams searchParams = params(-1, 48); searchParams.topMargin = dp(landscape ? 6 : 10); (landscape ? leftPane : root).addView(search, searchParams);
 
         flashcard = column(); flashcard.setGravity(Gravity.CENTER); flashcard.setPadding(dp(landscape ? 14 : 22), dp(landscape ? 7 : 24), dp(landscape ? 14 : 22), dp(landscape ? 7 : 22)); flashcard.setMinimumHeight(dp(landscape ? 150 : 300));
         LinearLayout cardHeader = row(); cardHeader.setGravity(Gravity.CENTER_VERTICAL);
-        flashcardCategory = text("", landscape ? 10 : 11, GREEN, true); flashcardCategory.setGravity(Gravity.CENTER_VERTICAL); flashcardCategory.setLetterSpacing(.1f); cardHeader.addView(flashcardCategory, new LinearLayout.LayoutParams(0, dp(landscape ? 34 : 44), 1));
-        favoriteButton = materialLabel("favorite_border", landscape ? 21 : 23, GREEN); favoriteButton.setGravity(Gravity.CENTER); favoriteButton.setBackground(roundRect(0x55ffffff, 16)); favoriteButton.setOnClickListener(v -> toggleFavoriteCurrent()); cardHeader.addView(favoriteButton, params(landscape ? 38 : 44, landscape ? 38 : 44)); flashcard.addView(cardHeader, params(-1, landscape ? 34 : 44));
+        flashcardCategory = text("", landscape ? 10 : 11, BLUE, true); flashcardCategory.setGravity(Gravity.CENTER_VERTICAL); flashcardCategory.setLetterSpacing(.1f); cardHeader.addView(flashcardCategory, new LinearLayout.LayoutParams(0, dp(landscape ? 34 : 44), 1));
+        copyButton = materialLabel("content_copy", landscape ? 19 : 21, BLUE); copyButton.setGravity(Gravity.CENTER); copyButton.setBackground(roundRect(0xffe9ebf3, 16)); copyButton.setContentDescription(language.equals("en") ? "Copy this phrase" : "Copiar esta frase"); copyButton.setOnClickListener(v -> copyCurrentCard()); cardHeader.addView(copyButton, params(48, 48));
+        favoriteButton = materialLabel("favorite_border", landscape ? 21 : 23, BLUE); favoriteButton.setGravity(Gravity.CENTER); favoriteButton.setBackground(roundRect(0xffe9ebf3, 16)); favoriteButton.setOnClickListener(v -> toggleFavoriteCurrent()); cardHeader.addView(favoriteButton, params(48, 48)); flashcard.addView(cardHeader, params(-1, 48));
         flashcardIcon = new PhraseIcon(this, phrases.get(0));
         flashcardPhrase = text("", landscape ? 24 : 30, INK, true); flashcardPhrase.setGravity(Gravity.CENTER); flashcardPhrase.setMaxLines(3); flashcardPhrase.setPadding(0, dp(3), 0, dp(landscape ? 4 : 8)); flashcard.addView(flashcardPhrase);
         flashcardTranslation = text("", landscape ? 14 : 17, MUTED, false); flashcardTranslation.setGravity(Gravity.CENTER); flashcardTranslation.setMaxLines(3); flashcard.addView(flashcardTranslation);
-        TextView tapHint = text(language.equals("en") ? "TAP CARD TO SPEAK" : "TOCA PARA HABLAR", 9, GREEN, true); tapHint.setLetterSpacing(.12f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
+        TextView tapHint = text(language.equals("en") ? "TAP CARD TO SPEAK" : "TOCA PARA HABLAR", 9, BLUE, true); tapHint.setLetterSpacing(.12f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
         if (landscape) {
             flashcard.removeView(flashcardPhrase); flashcard.removeView(flashcardTranslation); flashcard.removeView(tapHint);
             LinearLayout cardBody = row(); cardBody.setGravity(Gravity.CENTER_VERTICAL);
@@ -237,7 +245,7 @@ public class MainActivity extends Activity {
             message.addView(flashcardPhrase); message.addView(flashcardTranslation); message.addView(tapHint);
             cardBody.addView(message, new LinearLayout.LayoutParams(0, -2, 1)); flashcard.addView(cardBody, params(-1, -2));
         } else flashcard.addView(flashcardIcon, 1, params(76, 76));
-        flashcard.setClickable(true); flashcard.setFocusable(true); flashcard.setOnClickListener(v -> speakCurrentCard());
+        flashcard.setClickable(true); flashcard.setFocusable(true); flashcard.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); flashcard.setOnClickListener(v -> speakCurrentCard());
         flashcard.setOnTouchListener((view, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) { view.setTag(new float[]{event.getX(), event.getY()}); return true; }
             if (event.getAction() == MotionEvent.ACTION_UP) {
@@ -252,9 +260,9 @@ public class MainActivity extends Activity {
         else root.addView(flashcard, params(-1, -2));
 
         LinearLayout paging = row(); paging.setGravity(Gravity.CENTER); paging.setPadding(0, dp(landscape ? 4 : 15), 0, 0);
-        previousCard = materialLabel("arrow_back", landscape ? 22 : 24, GREEN); previousCard.setGravity(Gravity.CENTER); previousCard.setBackground(roundRect(0xffe8f0e8, 18)); previousCard.setContentDescription(language.equals("en") ? "Previous card" : "Tarjeta anterior"); previousCard.setOnClickListener(v -> changeCard(-1)); paging.addView(previousCard, params(landscape ? 50 : 58, landscape ? 44 : 54));
+        previousCard = materialLabel("arrow_back", landscape ? 22 : 24, BLUE); previousCard.setGravity(Gravity.CENTER); previousCard.setBackground(roundRect(0xffe9ebf3, 18)); previousCard.setContentDescription(language.equals("en") ? "Previous card" : "Tarjeta anterior"); previousCard.setOnClickListener(v -> changeCard(-1)); paging.addView(previousCard, params(landscape ? 50 : 58, landscape ? 48 : 54));
         cardCounter = text("", 14, MUTED, true); cardCounter.setGravity(Gravity.CENTER); paging.addView(cardCounter, params(landscape ? 90 : 110, landscape ? 42 : 50));
-        nextCard = materialLabel("arrow_forward", landscape ? 22 : 24, GREEN); nextCard.setGravity(Gravity.CENTER); nextCard.setBackground(roundRect(0xffe8f0e8, 18)); nextCard.setContentDescription(language.equals("en") ? "Next card" : "Tarjeta siguiente"); nextCard.setOnClickListener(v -> changeCard(1)); paging.addView(nextCard, params(landscape ? 50 : 58, landscape ? 44 : 54));
+        nextCard = materialLabel("arrow_forward", landscape ? 22 : 24, BLUE); nextCard.setGravity(Gravity.CENTER); nextCard.setBackground(roundRect(0xffe9ebf3, 18)); nextCard.setContentDescription(language.equals("en") ? "Next card" : "Tarjeta siguiente"); nextCard.setOnClickListener(v -> changeCard(1)); paging.addView(nextCard, params(landscape ? 50 : 58, landscape ? 48 : 54));
         if (landscape) {
             rightPane.addView(paging); LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(0, -2, .9f); leftParams.rightMargin = dp(12); content.addView(leftPane, leftParams);
             content.addView(rightPane, new LinearLayout.LayoutParams(0, -2, 1.7f)); root.addView(content, params(-1, -2));
@@ -267,11 +275,11 @@ public class MainActivity extends Activity {
                 language.equals("en") ? "Add phrases you use. Your choices stay on this device." : "Añade frases que uses. Se guardan en este dispositivo.");
         Button add = actionButton(language.equals("en") ? "＋  Add a phrase" : "＋  Añadir frase", true); root.addView(add, params(-1, 52)); add.setOnClickListener(v -> addPhraseDialog());
         int count = 0; for (Phrase p : phrases) if (p.custom) count++;
-        TextView section = text((language.equals("en") ? "YOUR PHRASES  ·  " : "TUS FRASES  ·  ") + count, 11, GREEN, true); section.setLetterSpacing(.08f); section.setPadding(0, dp(24), 0, dp(10)); root.addView(section);
+        TextView section = text((language.equals("en") ? "YOUR PHRASES  ·  " : "TUS FRASES  ·  ") + count, 11, BLUE, true); section.setLetterSpacing(.08f); section.setPadding(0, dp(24), 0, dp(10)); root.addView(section);
         List<Phrase> custom = new ArrayList<>(); for (Phrase p : phrases) if (p.custom) custom.add(p);
         if (custom.isEmpty()) {
-            LinearLayout empty = column(); empty.setGravity(Gravity.CENTER); empty.setPadding(dp(24), dp(25), dp(24), dp(25)); empty.setBackground(roundRect(0xffeeeee8, 18));
-            TextView glyph = materialLabel("add_comment", 30, GREEN); glyph.setGravity(Gravity.CENTER); empty.addView(glyph);
+            LinearLayout empty = column(); empty.setGravity(Gravity.CENTER); empty.setPadding(dp(24), dp(25), dp(24), dp(25)); empty.setBackground(roundRect(0xffeef0f7, 18));
+            TextView glyph = materialLabel("add_comment", 30, BLUE); glyph.setGravity(Gravity.CENTER); empty.addView(glyph);
             TextView message = text(language.equals("en") ? "Your personal phrases will appear here." : "Tus frases personales aparecerán aquí.", 15, MUTED, false); message.setGravity(Gravity.CENTER); message.setPadding(0, dp(10), 0, 0); empty.addView(message); root.addView(empty, params(-1, -2));
         } else {
             for (Phrase phrase : custom) addCustomPhraseRow(phrase);
@@ -290,7 +298,7 @@ public class MainActivity extends Activity {
         preview.addView(row); root.addView(preview, params(-1, -2));
         int pages = (phrases.size() + 7) / 8;
         LinearLayout details = row(); details.setGravity(Gravity.CENTER_VERTICAL); details.setPadding(0, dp(20), 0, dp(8));
-        TextView count = materialLabel("grid_view", 21, GREEN); count.setGravity(Gravity.CENTER); details.addView(count, params(36, 36));
+        TextView count = materialLabel("grid_view", 21, BLUE); count.setGravity(Gravity.CENTER); details.addView(count, params(36, 36));
         details.addView(text(phrases.size() + (language.equals("en") ? " cards · " : " tarjetas · ") + pages + (language.equals("en") ? " pages" : " páginas"), 15, INK, true)); root.addView(details);
         TextView note = text(language.equals("en") ? "Each card includes English and Spanish. Choose Print cards to open your device’s print options." : "Cada tarjeta incluye inglés y español. Toca Imprimir para ver las opciones de tu dispositivo.", 14, MUTED, false); note.setLineSpacing(dp(3), 1f); root.addView(note);
         Button print = actionButton(language.equals("en") ? "▤  Print cards" : "▤  Imprimir tarjetas", true); LinearLayout.LayoutParams p = params(-1, 54); p.topMargin = dp(22); root.addView(print, p); print.setOnClickListener(v -> printCards());
@@ -314,7 +322,7 @@ public class MainActivity extends Activity {
         TextView bio = text("I’m Pablo Robalino, a 13-year-old visual designer and web developer exploring how thoughtful technology can help people and communities.", 16, INK, false);
         bio.setLineSpacing(dp(4), 1f); bio.setPadding(0, dp(15), 0, dp(16)); root.addView(bio, params(-1, -2));
 
-        TextView website = text("pablorobalino.com", 16, GREEN, true); website.setPaintFlags(website.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        TextView website = text("pablorobalino.com", 16, BLUE, true); website.setPaintFlags(website.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         website.setContentDescription(language.equals("en") ? "Open pablorobalino.com" : "Abrir pablorobalino.com"); website.setClickable(true); website.setFocusable(true);
         website.setOnClickListener(v -> openWebsite());
         root.addView(website, params(-1, 44));
@@ -331,12 +339,12 @@ public class MainActivity extends Activity {
     }
 
     private void addCustomPhraseRow(Phrase phrase) {
-        LinearLayout item = row(); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(dp(12), dp(10), dp(8), dp(10)); item.setBackground(roundRect(0xffeeeee8, 16));
+        LinearLayout item = row(); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(dp(12), dp(10), dp(8), dp(10)); item.setBackground(roundRect(0xffeef0f7, 16));
         PhraseIcon icon = new PhraseIcon(this, phrase); item.addView(icon, params(40, 40));
         LinearLayout labels = column(); labels.setPadding(dp(11), 0, dp(5), 0); labels.addView(text(language.equals("en") ? phrase.en : phrase.es, 15, INK, true)); labels.addView(text(language.equals("en") ? phrase.es : phrase.en, 12, MUTED, false));
         item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1)); item.setOnClickListener(v -> speak(language.equals("en") ? phrase.en : phrase.es));
-        TextView remove = materialLabel("delete", 21, MUTED); remove.setGravity(Gravity.CENTER); remove.setContentDescription(language.equals("en") ? "Remove " + phrase.en : "Eliminar " + phrase.es); remove.setBackground(roundRect(0xfff7f6f1, 13));
-        item.addView(remove, params(44, 44)); remove.setOnClickListener(v -> editPhraseDialog(phrase));
+        TextView remove = materialLabel("delete", 21, MUTED); remove.setGravity(Gravity.CENTER); remove.setContentDescription(language.equals("en") ? "Remove " + phrase.en : "Eliminar " + phrase.es); remove.setBackground(roundRect(0xfff5f6fa, 13));
+        item.addView(remove, params(48, 48)); remove.setOnClickListener(v -> editPhraseDialog(phrase));
         LinearLayout.LayoutParams p = params(-1, -2); p.bottomMargin = dp(9); root.addView(item, p);
     }
 
@@ -350,12 +358,12 @@ public class MainActivity extends Activity {
     }
 
     private void addNavItem(LinearLayout bar, String id, String glyph, String label) {
-        boolean landscape = isLandscape(), selected = activeTab.equals(id); LinearLayout item = column(); item.setGravity(Gravity.CENTER); item.setPadding(dp(4), dp(landscape ? 2 : 5), dp(4), dp(landscape ? 2 : 5)); item.setBackground(roundRect(selected ? 0xffe8f0e8 : 0xffffffff, 16));
-        TextView icon = materialLabel(glyph, landscape ? 19 : 21, selected ? GREEN : MUTED); icon.setGravity(Gravity.CENTER); item.addView(icon, params(-1, landscape ? 21 : 25));
-        TextView title = text(label, landscape ? 10 : 11, selected ? GREEN : MUTED, selected); title.setGravity(Gravity.CENTER); item.addView(title);
+        boolean landscape = isLandscape(), selected = activeTab.equals(id); LinearLayout item = column(); item.setGravity(Gravity.CENTER); item.setPadding(dp(4), dp(landscape ? 2 : 5), dp(4), dp(landscape ? 2 : 5)); item.setBackground(roundRect(selected ? 0xffe9ebf3 : 0xffffffff, 16));
+        TextView icon = materialLabel(glyph, landscape ? 19 : 21, selected ? BLUE : MUTED); icon.setGravity(Gravity.CENTER); item.addView(icon, params(-1, landscape ? 21 : 25));
+        TextView title = text(label, landscape ? 10 : 11, selected ? BLUE : MUTED, selected); title.setGravity(Gravity.CENTER); item.addView(title);
         item.setContentDescription(label); item.setClickable(true); item.setFocusable(true); item.setSelected(selected);
         item.setOnClickListener(v -> { activeTab = id; buildScreen(); });
-        bar.addView(item, new LinearLayout.LayoutParams(0, dp(landscape ? 44 : 54), 1));
+        bar.addView(item, new LinearLayout.LayoutParams(0, dp(landscape ? 48 : 54), 1));
     }
 
     private TextView materialLabel(String symbol, int size, int color) {
@@ -372,8 +380,9 @@ public class MainActivity extends Activity {
         for (String category : categories) {
             TextView chip = text(categoryLabel(category), 13, category.equals(activeCategory) ? 0xffffffff : 0xff526057, true);
             chip.setGravity(Gravity.CENTER); chip.setPadding(dp(15), 0, dp(15), 0);
-            chip.setBackground(roundRect(category.equals(activeCategory) ? GREEN : 0xffeeeee8, 24));
-            LinearLayout.LayoutParams lp = params(-2, 38); lp.setMargins(0, 0, dp(8), 0); filters.addView(chip, lp);
+            chip.setBackground(roundRect(category.equals(activeCategory) ? BLUE : 0xffeef0f7, 24));
+            LinearLayout.LayoutParams lp = params(-2, 48); lp.setMargins(0, 0, dp(8), 0); filters.addView(chip, lp);
+            chip.setSelected(category.equals(activeCategory)); chip.setClickable(true); chip.setFocusable(true); chip.setContentDescription(categoryLabel(category) + (category.equals(activeCategory) ? (language.equals("en") ? ", selected" : ", seleccionado") : ""));
             chip.setOnClickListener(v -> { cancelCardAnimation(); activeCategory = category; boardIndex = 0; renderFilters(); renderBoard(); });
         }
     }
@@ -381,10 +390,12 @@ public class MainActivity extends Activity {
     private void renderBoard() {
         List<Phrase> visible = visiblePhrases();
         if (visible.isEmpty()) {
-            currentEn = ""; currentEs = ""; flashcardIcon.setVisibility(View.GONE); favoriteButton.setVisibility(View.GONE);
+            currentEn = ""; currentEs = ""; flashcardIcon.setVisibility(View.GONE); favoriteButton.setVisibility(View.GONE); copyButton.setVisibility(View.GONE);
             flashcardCategory.setText(language.equals("en") ? "NO MATCHES" : "SIN RESULTADOS");
             flashcardPhrase.setText(language.equals("en") ? "No phrases found" : "No se encontraron frases");
             flashcardTranslation.setText(language.equals("en") ? "Try another search or category." : "Prueba otra búsqueda o categoría.");
+            flashcard.setContentDescription(language.equals("en") ? "No phrases found. Try another search or category." : "No se encontraron frases. Prueba otra búsqueda o categoría.");
+            cardCounter.setContentDescription(language.equals("en") ? "No cards" : "No hay tarjetas");
             cardCounter.setText("0  /  0"); previousCard.setEnabled(false); nextCard.setEnabled(false); previousCard.setAlpha(.35f); nextCard.setAlpha(.35f);
             return;
         }
@@ -397,11 +408,17 @@ public class MainActivity extends Activity {
         flashcardCategory.setText(categoryLabel(phrase.category).toUpperCase(Locale.ROOT));
         flashcardPhrase.setText(language.equals("en") ? phrase.en : phrase.es);
         flashcardTranslation.setText(language.equals("en") ? phrase.es : phrase.en);
-        flashcard.setContentDescription((language.equals("en") ? phrase.en : phrase.es) + ". " + (language.equals("en") ? "Tap card to speak" : "Toca la tarjeta para hablar"));
+        copyButton.setVisibility(View.VISIBLE);
+        String primaryPhrase = language.equals("en") ? phrase.en : phrase.es;
+        String secondaryPhrase = language.equals("en") ? phrase.es : phrase.en;
+        String positionLabel = language.equals("en") ? ("Card " + (boardIndex + 1) + " of " + visible.size()) : ("Tarjeta " + (boardIndex + 1) + " de " + visible.size());
+        flashcard.setContentDescription(primaryPhrase + ". " + (language.equals("en") ? "Spanish: " : "Inglés: ") + secondaryPhrase + ". " + positionLabel + ". " + (language.equals("en") ? "Double tap to speak." : "Toca dos veces para hablar."));
+        cardCounter.setContentDescription(positionLabel);
         boolean saved = favorites.contains(phrase.en);
         favoriteButton.setText(saved ? "favorite" : "favorite_border");
         favoriteButton.setTypeface(saved ? materialSymbolsFilled : materialSymbols);
         favoriteButton.setContentDescription(language.equals("en") ? (saved ? "Remove from saved phrases" : "Save this phrase") : (saved ? "Quitar de frases guardadas" : "Guardar esta frase"));
+        copyButton.setContentDescription(language.equals("en") ? "Copy " + phrase.en : "Copiar " + phrase.es);
         cardCounter.setText((boardIndex + 1) + "  /  " + visible.size());
         boolean canBrowse = visible.size() > 1;
         previousCard.setEnabled(canBrowse); previousCard.setAlpha(canBrowse ? 1f : .35f);
@@ -425,6 +442,13 @@ public class MainActivity extends Activity {
         if (cardAnimating && flashcard != null) { flashcard.animate().cancel(); flashcard.setTranslationX(0); flashcard.setAlpha(1f); cardAnimating = false; }
     }
     private void speakCurrentCard() { speak(language.equals("en") ? currentEn : currentEs); }
+    private void copyCurrentCard() {
+        String value = language.equals("en") ? currentEn : currentEs;
+        if (value.isEmpty()) return;
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("Say It phrase", value));
+        Toast.makeText(this, language.equals("en") ? "Phrase copied." : "Frase copiada.", Toast.LENGTH_SHORT).show();
+    }
     private List<Phrase> visiblePhrases() {
         List<Phrase> visible = new ArrayList<>(); String query = normalized(searchQuery);
         for (Phrase phrase : phrases) {
@@ -437,12 +461,14 @@ public class MainActivity extends Activity {
     private String normalized(String value) { return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "").trim(); }
     private void toggleFavoriteCurrent() {
         if (currentEn.isEmpty()) return;
-        if (!favorites.remove(currentEn)) favorites.add(currentEn);
+        boolean nowSaved;
+        if (favorites.remove(currentEn)) nowSaved = false; else { favorites.add(currentEn); nowSaved = true; }
         prefs.edit().putStringSet("favorites", new HashSet<>(favorites)).apply();
         renderBoard();
+        favoriteButton.announceForAccessibility(language.equals("en") ? (nowSaved ? "Added to saved phrases" : "Removed from saved phrases") : (nowSaved ? "Añadida a frases guardadas" : "Quitada de frases guardadas"));
     }
 
-    private void toggleLanguage() { language = language.equals("en") ? "es" : "en"; prefs.edit().putString("language", language).apply(); if (ttsReady) tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); buildScreen(); }
+    private void toggleLanguage() { language = language.equals("en") ? "es" : "en"; prefs.edit().putString("language", language).apply(); if (ttsReady) tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); buildScreen(); languageButton.announceForAccessibility(language.equals("en") ? "Language changed to English" : "Idioma cambiado a español"); }
     private void speak(String value) { if (ttsReady) tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "sayit-phrase"); else Toast.makeText(this, language.equals("en") ? "Speech is not available on this device." : "La voz no está disponible en este dispositivo.", Toast.LENGTH_SHORT).show(); }
 
     private void addPhraseDialog() {
@@ -528,7 +554,7 @@ public class MainActivity extends Activity {
 
     private void drawPhraseIcon(Canvas canvas, Phrase phrase, float left, float top, float size, Paint paint) {
         canvas.save(); canvas.translate(left, top); canvas.scale(size / 36f, size / 36f);
-        paint.setColor(phrase.category.equals("Needs") ? 0xffaa5745 : GREEN);
+        paint.setColor(phrase.category.equals("Needs") ? 0xffaa5745 : BLUE);
         paint.setStyle(Paint.Style.FILL); paint.setTypeface(materialSymbols); paint.setTextAlign(Paint.Align.CENTER);
         paint.setFontFeatureSettings("'liga' 1"); paint.setTextSize(30);
         Paint.FontMetrics metrics = paint.getFontMetrics();
@@ -567,9 +593,10 @@ public class MainActivity extends Activity {
     private int tileColor(String category) { switch (category) { case "Needs": return 0xffffeee5; case "Food": return 0xfffff0df; case "Health": return 0xffe8edf7; case "Feelings": return 0xfffff3ce; case "People": return 0xffeee9f5; case "Choices": return 0xffe5f0eb; case "Activities": return 0xffe5f1f2; default: return 0xffe5f0eb; } }
     private String categoryLabel(String c) { if (language.equals("es")) { if (c.equals("All")) return "Todo"; if (c.equals("Needs")) return "Necesidades"; if (c.equals("Food")) return "Comida"; if (c.equals("Health")) return "Salud"; if (c.equals("Feelings")) return "Sentimientos"; if (c.equals("People")) return "Personas"; if (c.equals("Choices")) return "Opciones"; if (c.equals("Activities")) return "Actividades"; if (c.equals("Everyday")) return "Cada día"; if (c.equals("Saved")) return "Guardadas"; } return c; }
     private String normalizeCategory(String s) { String n = normalized(s); if (n.contains("need") || n.contains("neces")) return "Needs"; if (n.contains("food") || n.contains("comida")) return "Food"; if (n.contains("health") || n.contains("salud")) return "Health"; if (n.contains("feel") || n.contains("sent")) return "Feelings"; if (n.contains("people") || n.contains("person")) return "People"; if (n.contains("choice") || n.contains("opcion")) return "Choices"; if (n.contains("activit") || n.contains("actividad")) return "Activities"; return "Everyday"; }
-    private EditText edit(String hint) { EditText e = new EditText(this); e.setSingleLine(true); e.setHint(hint); e.setTextSize(15); e.setPadding(dp(12), 0, dp(12), 0); LinearLayout.LayoutParams p = params(-1, 52); p.bottomMargin = dp(10); e.setLayoutParams(p); return e; }
-    private Button actionButton(String value, boolean primary) { Button b = new Button(this); b.setText(value); b.setTextSize(13); b.setAllCaps(false); b.setTypeface(null, Typeface.BOLD); b.setTextColor(primary ? 0xffffffff : GREEN); b.setBackground(roundRect(primary ? GREEN : 0xffe8f0e8, 15)); return b; }
-    private TextView text(String value, int size, int color, boolean bold) { TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color); if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); t.setIncludeFontPadding(true); return t; }
+    private EditText edit(String hint) { EditText e = new EditText(this); e.setSingleLine(true); e.setHint(hint); e.setTextSize(accessibleTextSize(15)); e.setPadding(dp(12), 0, dp(12), 0); LinearLayout.LayoutParams p = params(-1, 52); p.bottomMargin = dp(10); e.setLayoutParams(p); return e; }
+    private Button actionButton(String value, boolean primary) { Button b = new Button(this); b.setText(value); b.setTextSize(accessibleTextSize(13)); b.setAllCaps(false); b.setTypeface(null, Typeface.BOLD); b.setTextColor(primary ? 0xffffffff : BLUE); b.setBackground(roundRect(primary ? BLUE : 0xffe9ebf3, 15)); return b; }
+    private TextView text(String value, int size, int color, boolean bold) { TextView t = new TextView(this); t.setText(value); t.setTextSize(accessibleTextSize(size)); t.setTextColor(color); if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); t.setIncludeFontPadding(true); return t; }
+    private int accessibleTextSize(int size) { return largeText ? Math.round(size * 1.2f) : size; }
     private LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
     private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private LinearLayout.LayoutParams params(int w, int h) { return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h)); }
@@ -583,3 +610,11 @@ public class MainActivity extends Activity {
         Phrase(String category, String emoji, String en, String es, boolean custom) { this.category = category; this.emoji = emoji; this.en = en; this.es = es; this.custom = custom; }
     }
 }
+
+
+
+
+
+
+
+
