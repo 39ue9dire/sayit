@@ -56,17 +56,19 @@ public class MainActivity extends Activity {
     private static final int INK = 0xff171a25, MUTED = 0xff535a6b, PAPER = 0xfff5f6fa;
     private static final int BLUE = 0xff3949cb;
     private final List<Phrase> phrases = new ArrayList<>();
-    private final List<String> categories = Arrays.asList("All", "Needs", "Food", "Health", "Feelings", "People", "Choices", "Activities", "Everyday", "Saved");
+    private final List<String> categories = Arrays.asList("All", "Needs", "Words", "Food", "Health", "Feelings", "People", "Choices", "Activities", "Everyday", "Saved");
     private LinearLayout root, filters;
     private TextView languageButton;
     private String language = "en", activeCategory = "All", activeTab = "board";
     private String currentEn = "", currentEs = "";
     private int boardIndex;
-    private boolean cardAnimating, largeText;
+    private boolean cardAnimating, largeText, composeMode;
     private LinearLayout flashcard;
     private PhraseIcon flashcardIcon;
     private TextView flashcardCategory, flashcardPhrase, flashcardTranslation, cardCounter;
     private TextView previousCard, nextCard, favoriteButton, copyButton, clearSearch, displayTextButton;
+    private TextView composedMessage;
+    private final ArrayList<String> messageEnParts = new ArrayList<>(), messageEsParts = new ArrayList<>();
     private EditText searchInput;
     private String searchQuery = "";
     private final Set<String> favorites = new HashSet<>();
@@ -92,6 +94,9 @@ public class MainActivity extends Activity {
             activeTab = state.getString("activeTab", "board"); activeCategory = state.getString("activeCategory", "All");
             searchQuery = state.getString("searchQuery", ""); boardIndex = state.getInt("boardIndex", 0);
             currentEn = state.getString("currentEn", ""); currentEs = state.getString("currentEs", "");
+            composeMode = state.getBoolean("composeMode", false);
+            ArrayList<String> savedEn = state.getStringArrayList("messageEnParts"), savedEs = state.getStringArrayList("messageEsParts");
+            if (savedEn != null && savedEs != null) { messageEnParts.addAll(savedEn); messageEsParts.addAll(savedEs); }
         }
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
@@ -103,6 +108,7 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putString("activeTab", activeTab); out.putString("activeCategory", activeCategory); out.putString("searchQuery", searchQuery);
         out.putInt("boardIndex", boardIndex); out.putString("currentEn", currentEn); out.putString("currentEs", currentEs);
+        out.putBoolean("composeMode", composeMode); out.putStringArrayList("messageEnParts", new ArrayList<>(messageEnParts)); out.putStringArrayList("messageEsParts", new ArrayList<>(messageEsParts));
         super.onSaveInstanceState(out);
     }
 
@@ -113,6 +119,15 @@ public class MainActivity extends Activity {
             {"Needs", "🪑", "Help me sit down", "Ayúdame a sentarme"}, {"Needs", "🧍", "Help me stand up", "Ayúdame a ponerme de pie"},
             {"Needs", "📞", "Call someone I trust", "Llama a alguien de confianza"}, {"Needs", "🚪", "I need privacy", "Necesito privacidad"},
             {"Needs", "✋", "Please don't touch me", "Por favor, no me toques"}, {"Needs", "👀", "Move closer so I can see", "Acércate para que pueda verte"},
+            {"Words", "🗣️", "I need", "Necesito"}, {"Words", "💭", "I want", "Quiero"},
+            {"Words", "🚫", "I don't want", "No quiero"}, {"Words", "💗", "I feel", "Me siento"},
+            {"Words", "🙋", "Can you", "¿Puedes"}, {"Words", "🆘", "help me", "ayudarme"},
+            {"Words", "🥤", "water", "agua"}, {"Words", "🍽️", "food", "comida"},
+            {"Words", "🚻", "the bathroom", "el baño"}, {"Words", "➕", "more", "más"},
+            {"Words", "➖", "less", "menos"}, {"Words", "🛑", "stop", "para"},
+            {"Words", "🙏", "please", "por favor"}, {"Words", "💬", "thank you", "gracias"},
+            {"Words", "🔗", "and", "y"}, {"Words", "↔️", "but", "pero"},
+            {"Words", "❓", "because", "porque"}, {"Words", "❔", "?", "?"}, {"Words", "❕", "!", "!"},
             {"Food", "🍽️", "I'm hungry", "Tengo hambre"}, {"Food", "🥤", "I'm thirsty", "Tengo sed"},
             {"Food", "💧", "I would like some water", "Quisiera agua"}, {"Food", "🧃", "I would like some juice", "Quisiera jugo"},
             {"Food", "☕", "I'd like a hot drink", "Quisiera algo caliente de beber"}, {"Food", "🍴", "I'd like something to eat", "Quisiera algo de comer"},
@@ -233,6 +248,14 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams searchParams = params(-1, 48); searchParams.topMargin = dp(landscape ? 6 : 10); (landscape ? leftPane : root).addView(search, searchParams);
 
+        Button builderToggle = actionButton(language.equals("en") ? (composeMode ? "Close message builder" : "＋  Build a message") : (composeMode ? "Cerrar el creador" : "＋  Crear un mensaje"), false);
+        builderToggle.setContentDescription(language.equals("en") ? (composeMode ? "Close message builder" : "Open message builder") : (composeMode ? "Cerrar el creador de mensajes" : "Abrir el creador de mensajes"));
+        LinearLayout.LayoutParams builderToggleParams = params(-1, 48); builderToggleParams.topMargin = dp(8); builderToggleParams.bottomMargin = dp(6); (landscape ? leftPane : root).addView(builderToggle, builderToggleParams);
+        builderToggle.setOnClickListener(v -> { composeMode = !composeMode; buildScreen(); });
+        if (composeMode) {
+            LinearLayout composer = buildMessageComposer(); LinearLayout.LayoutParams composerParams = params(-1, -2); composerParams.bottomMargin = dp(10); (landscape ? rightPane : root).addView(composer, composerParams);
+        }
+
         flashcard = column(); flashcard.setGravity(Gravity.CENTER); flashcard.setPadding(dp(landscape ? 14 : 22), dp(landscape ? 7 : 24), dp(landscape ? 14 : 22), dp(landscape ? 7 : 22)); flashcard.setMinimumHeight(dp(landscape ? 150 : 300));
         LinearLayout cardHeader = row(); cardHeader.setGravity(Gravity.CENTER_VERTICAL);
         flashcardCategory = text("", landscape ? 10 : 11, BLUE, true); flashcardCategory.setGravity(Gravity.CENTER_VERTICAL); flashcardCategory.setLetterSpacing(.1f); cardHeader.addView(flashcardCategory, new LinearLayout.LayoutParams(0, dp(landscape ? 34 : 44), 1));
@@ -241,7 +264,7 @@ public class MainActivity extends Activity {
         flashcardIcon = new PhraseIcon(this, phrases.get(0));
         flashcardPhrase = text("", landscape ? 24 : 30, INK, true); flashcardPhrase.setGravity(Gravity.CENTER); flashcardPhrase.setMaxLines(3); flashcardPhrase.setPadding(0, dp(3), 0, dp(landscape ? 4 : 8)); flashcard.addView(flashcardPhrase);
         flashcardTranslation = text("", landscape ? 14 : 17, MUTED, false); flashcardTranslation.setGravity(Gravity.CENTER); flashcardTranslation.setMaxLines(3); flashcard.addView(flashcardTranslation);
-        TextView tapHint = text(language.equals("en") ? "TAP CARD TO SPEAK" : "TOCA PARA HABLAR", 9, BLUE, true); tapHint.setLetterSpacing(.12f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
+        TextView tapHint = text(composeMode ? (language.equals("en") ? "TAP CARD TO ADD TO MESSAGE" : "TOCA PARA AÑADIR AL MENSAJE") : (language.equals("en") ? "TAP CARD TO SPEAK" : "TOCA PARA HABLAR"), 9, BLUE, true); tapHint.setLetterSpacing(.12f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
         if (landscape) {
             flashcard.removeView(flashcardPhrase); flashcard.removeView(flashcardTranslation); flashcard.removeView(tapHint);
             LinearLayout cardBody = row(); cardBody.setGravity(Gravity.CENTER_VERTICAL);
@@ -250,7 +273,7 @@ public class MainActivity extends Activity {
             message.addView(flashcardPhrase); message.addView(flashcardTranslation); message.addView(tapHint);
             cardBody.addView(message, new LinearLayout.LayoutParams(0, -2, 1)); flashcard.addView(cardBody, params(-1, -2));
         } else flashcard.addView(flashcardIcon, 1, params(76, 76));
-        flashcard.setClickable(true); flashcard.setFocusable(true); flashcard.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); flashcard.setOnClickListener(v -> speakCurrentCard());
+        flashcard.setClickable(true); flashcard.setFocusable(true); flashcard.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); flashcard.setOnClickListener(v -> { if (composeMode) addCurrentCardToMessage(); else speakCurrentCard(); });
         flashcard.setOnTouchListener((view, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) { view.setTag(new float[]{event.getX(), event.getY()}); return true; }
             if (event.getAction() == MotionEvent.ACTION_UP) {
@@ -273,6 +296,72 @@ public class MainActivity extends Activity {
             content.addView(rightPane, new LinearLayout.LayoutParams(0, -2, 1.7f)); root.addView(content, params(-1, -2));
         } else root.addView(paging);
         renderBoard();
+    }
+
+    private LinearLayout buildMessageComposer() {
+        LinearLayout panel = column(); panel.setPadding(dp(13), dp(12), dp(13), dp(12)); panel.setBackground(roundRect(0xffffffff, 18));
+        LinearLayout heading = row(); heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text(language.equals("en") ? "Your message" : "Tu mensaje", 15, INK, true); heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView languageTag = text(language.equals("en") ? "ENGLISH" : "ESPAÑOL", 9, BLUE, true); languageTag.setLetterSpacing(.08f); heading.addView(languageTag); panel.addView(heading);
+        composedMessage = text("", 21, INK, true); composedMessage.setGravity(Gravity.CENTER_VERTICAL); composedMessage.setMinHeight(dp(66)); composedMessage.setPadding(dp(12), dp(10), dp(12), dp(10)); composedMessage.setLineSpacing(dp(2), 1f); composedMessage.setBackground(roundRect(0xfff1f3f9, 14)); composedMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams previewParams = params(-1, -2); previewParams.topMargin = dp(9); panel.addView(composedMessage, previewParams); updateComposedMessage();
+        LinearLayout editActions = row(); editActions.setPadding(0, dp(9), 0, 0);
+        Button undo = actionButton(language.equals("en") ? "Undo" : "Deshacer", false); Button clear = actionButton(language.equals("en") ? "Clear" : "Borrar", false);
+        addComposerAction(editActions, undo); addComposerAction(editActions, clear); panel.addView(editActions);
+        undo.setEnabled(!messageEnParts.isEmpty()); undo.setOnClickListener(v -> undoMessagePart()); clear.setEnabled(!messageEnParts.isEmpty()); clear.setOnClickListener(v -> clearMessage());
+        LinearLayout outputActions = row(); outputActions.setPadding(0, dp(7), 0, 0);
+        Button speakButton = actionButton(language.equals("en") ? "Speak" : "Hablar", true); Button copyMessageButton = actionButton(language.equals("en") ? "Copy message" : "Copiar mensaje", false);
+        addComposerAction(outputActions, speakButton); addComposerAction(outputActions, copyMessageButton); panel.addView(outputActions);
+        speakButton.setOnClickListener(v -> speakComposedMessage()); copyMessageButton.setOnClickListener(v -> copyComposedMessage());
+        return panel;
+    }
+
+    private void addComposerAction(LinearLayout row, Button button) {
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1); actionParams.setMargins(dp(3), 0, dp(3), 0); row.addView(button, actionParams);
+    }
+
+    private void updateComposedMessage() {
+        if (composedMessage == null) return;
+        String value = buildComposedMessage(language.equals("en") ? messageEnParts : messageEsParts);
+        composedMessage.setText(value.isEmpty() ? (language.equals("en") ? "Tap a card to add it here." : "Toca una tarjeta para añadirla aquí.") : value);
+        composedMessage.setContentDescription(language.equals("en") ? (value.isEmpty() ? "Your message is empty." : "Message so far: " + value) : (value.isEmpty() ? "Tu mensaje está vacío." : "Mensaje hasta ahora: " + value));
+    }
+
+    private String buildComposedMessage(List<String> parts) {
+        StringBuilder message = new StringBuilder();
+        for (String part : parts) {
+            if (part == null || part.trim().isEmpty()) continue;
+            String token = part.trim(); boolean punctuation = token.matches("[.,!?;:]+");
+            if (message.length() > 0 && !punctuation && message.charAt(message.length() - 1) != '¿' && message.charAt(message.length() - 1) != '¡') message.append(' ');
+            message.append(token);
+        }
+        return message.toString().trim();
+    }
+
+    private void addCurrentCardToMessage() {
+        if (currentEn.isEmpty() || currentEs.isEmpty()) return;
+        messageEnParts.add(currentEn); messageEsParts.add(currentEs); updateComposedMessage();
+        flashcard.announceForAccessibility(language.equals("en") ? "Added " + currentEn + " to your message." : "Se añadió " + currentEs + " a tu mensaje.");
+    }
+
+    private void undoMessagePart() {
+        if (messageEnParts.isEmpty()) return;
+        messageEnParts.remove(messageEnParts.size() - 1); messageEsParts.remove(messageEsParts.size() - 1); updateComposedMessage(); buildScreen();
+    }
+
+    private void clearMessage() { messageEnParts.clear(); messageEsParts.clear(); updateComposedMessage(); buildScreen(); }
+
+    private void speakComposedMessage() {
+        String message = buildComposedMessage(language.equals("en") ? messageEnParts : messageEsParts);
+        if (message.isEmpty()) { Toast.makeText(this, language.equals("en") ? "Add a card to your message first." : "Primero añade una tarjeta a tu mensaje.", Toast.LENGTH_SHORT).show(); return; }
+        speak(message);
+    }
+
+    private void copyComposedMessage() {
+        String message = buildComposedMessage(language.equals("en") ? messageEnParts : messageEsParts);
+        if (message.isEmpty()) { Toast.makeText(this, language.equals("en") ? "Add a card to your message first." : "Primero añade una tarjeta a tu mensaje.", Toast.LENGTH_SHORT).show(); return; }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); clipboard.setPrimaryClip(ClipData.newPlainText("Say It message", message));
+        Toast.makeText(this, language.equals("en") ? "Message copied." : "Mensaje copiado.", Toast.LENGTH_SHORT).show();
     }
 
     private void buildMyPhrasesPage() {
@@ -427,7 +516,7 @@ public class MainActivity extends Activity {
         String primaryPhrase = language.equals("en") ? phrase.en : phrase.es;
         String secondaryPhrase = language.equals("en") ? phrase.es : phrase.en;
         String positionLabel = language.equals("en") ? ("Card " + (boardIndex + 1) + " of " + visible.size()) : ("Tarjeta " + (boardIndex + 1) + " de " + visible.size());
-        flashcard.setContentDescription(primaryPhrase + ". " + (language.equals("en") ? "Spanish: " : "Inglés: ") + secondaryPhrase + ". " + positionLabel + ". " + (language.equals("en") ? "Double tap to speak." : "Toca dos veces para hablar."));
+        flashcard.setContentDescription(primaryPhrase + ". " + (language.equals("en") ? "Spanish: " : "Inglés: ") + secondaryPhrase + ". " + positionLabel + ". " + (composeMode ? (language.equals("en") ? "Double tap to add this card to your message." : "Toca dos veces para añadir esta tarjeta a tu mensaje.") : (language.equals("en") ? "Double tap to speak." : "Toca dos veces para hablar.")));
         cardCounter.setContentDescription(positionLabel);
         boolean saved = favorites.contains(phrase.en);
         favoriteButton.setText(saved ? "favorite" : "favorite_border");
@@ -666,7 +755,7 @@ public class MainActivity extends Activity {
     }
 
     private int tileColor(String category) { switch (category) { case "Needs": return 0xffffeee5; case "Food": return 0xfffff0df; case "Health": return 0xffe8edf7; case "Feelings": return 0xfffff3ce; case "People": return 0xffeee9f5; case "Choices": return 0xffe5f0eb; case "Activities": return 0xffe5f1f2; default: return 0xffe5f0eb; } }
-    private String categoryLabel(String c) { if (language.equals("es")) { if (c.equals("All")) return "Todo"; if (c.equals("Needs")) return "Necesidades"; if (c.equals("Food")) return "Comida"; if (c.equals("Health")) return "Salud"; if (c.equals("Feelings")) return "Sentimientos"; if (c.equals("People")) return "Personas"; if (c.equals("Choices")) return "Opciones"; if (c.equals("Activities")) return "Actividades"; if (c.equals("Everyday")) return "Cada día"; if (c.equals("Saved")) return "Guardadas"; } return c; }
+    private String categoryLabel(String c) { if (language.equals("es")) { if (c.equals("All")) return "Todo"; if (c.equals("Needs")) return "Necesidades"; if (c.equals("Words")) return "Palabras"; if (c.equals("Food")) return "Comida"; if (c.equals("Health")) return "Salud"; if (c.equals("Feelings")) return "Sentimientos"; if (c.equals("People")) return "Personas"; if (c.equals("Choices")) return "Opciones"; if (c.equals("Activities")) return "Actividades"; if (c.equals("Everyday")) return "Cada día"; if (c.equals("Saved")) return "Guardadas"; } return c; }
     private String normalizeCategory(String s) { String n = normalized(s); if (n.contains("need") || n.contains("neces")) return "Needs"; if (n.contains("food") || n.contains("comida")) return "Food"; if (n.contains("health") || n.contains("salud")) return "Health"; if (n.contains("feel") || n.contains("sent")) return "Feelings"; if (n.contains("people") || n.contains("person")) return "People"; if (n.contains("choice") || n.contains("opcion")) return "Choices"; if (n.contains("activit") || n.contains("actividad")) return "Activities"; return "Everyday"; }
     private EditText edit(String hint) { EditText e = new EditText(this); e.setSingleLine(true); e.setHint(hint); e.setTextSize(accessibleTextSize(15)); e.setPadding(dp(12), 0, dp(12), 0); LinearLayout.LayoutParams p = params(-1, 52); p.bottomMargin = dp(10); e.setLayoutParams(p); return e; }
     private Button actionButton(String value, boolean primary) { Button b = new Button(this); b.setText(value); b.setTextSize(accessibleTextSize(13)); b.setAllCaps(false); b.setTypeface(null, Typeface.BOLD); b.setTextColor(primary ? 0xffffffff : BLUE); b.setBackground(roundRect(primary ? BLUE : 0xffe9ebf3, 15)); return b; }
