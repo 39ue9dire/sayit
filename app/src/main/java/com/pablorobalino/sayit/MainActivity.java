@@ -22,6 +22,7 @@ import android.net.Uri;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
@@ -477,12 +478,12 @@ public class MainActivity extends Activity {
         TextView note = text(language.equals("en") ? "Each card includes English and Spanish. Choose Print cards to open your device’s print options." : "Cada tarjeta incluye inglés y español. Toca Imprimir para ver las opciones de tu dispositivo.", 14, MUTED, false); note.setLineSpacing(dp(3), 1f); root.addView(note);
         Button print = actionButton(language.equals("en") ? "▤  Print cards" : "▤  Imprimir tarjetas", true); LinearLayout.LayoutParams p = params(-1, 54); p.topMargin = dp(22); root.addView(print, p); print.setOnClickListener(v -> printCards());
 
-        LinearLayout credit = row(); credit.setGravity(Gravity.CENTER); credit.setPadding(0, dp(18), 0, dp(3));
+        LinearLayout credit = row(); credit.setGravity(Gravity.CENTER); credit.setPadding(dp(4), dp(8), dp(4), dp(8)); credit.setClipChildren(false); credit.setClipToPadding(false);
         ImageView signature = new ImageView(this); signature.setImageResource(R.drawable.pablo_signature); signature.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        signature.setContentDescription(language.equals("en") ? "Pablo Robalino's signature" : "Firma de Pablo Robalino"); credit.addView(signature, params(104, 38));
-        TextView about = text(language.equals("en") ? "About Pablo" : "Sobre Pablo", 12, MUTED, false); about.setPadding(dp(8), 0, 0, 0); credit.addView(about);
+        signature.setAdjustViewBounds(true); signature.setContentDescription(language.equals("en") ? "Pablo Robalino's signature" : "Firma de Pablo Robalino"); credit.addView(signature, params(154, 55));
+        TextView about = text(language.equals("en") ? "About Pablo" : "Sobre Pablo", 14, MUTED, false); about.setGravity(Gravity.CENTER_VERTICAL); about.setPadding(dp(12), 0, 0, 0); credit.addView(about, params(-2, 55));
         credit.setContentDescription(language.equals("en") ? "About the creator" : "Acerca del creador"); credit.setClickable(true); credit.setFocusable(true);
-        credit.setOnClickListener(v -> { activeTab = "about"; buildScreen(); }); root.addView(credit, params(-1, 46));
+        credit.setOnClickListener(v -> { activeTab = "about"; buildScreen(); }); LinearLayout.LayoutParams creditParams = params(-1, 76); creditParams.topMargin = dp(20); root.addView(credit, creditParams);
     }
 
     private void buildAboutPage() {
@@ -834,7 +835,17 @@ public class MainActivity extends Activity {
     private TextView text(String value, int size, int color, boolean bold) { TextView t = new TextView(this); t.setText(value); t.setTextSize(accessibleTextSize(size)); t.setTextColor(color); if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); t.setIncludeFontPadding(true); return t; }
     private int accessibleTextSize(int size) { return largeText ? Math.round(size * 1.2f) : size; }
     private LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
-    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    private LinearLayout column() { return new SpacedColumn(); }
+    private class SpacedColumn extends LinearLayout {
+        SpacedColumn() { super(MainActivity.this); setOrientation(LinearLayout.VERTICAL); }
+        private ViewGroup.LayoutParams withBottomGap(ViewGroup.LayoutParams original) {
+            if (!(original instanceof LinearLayout.LayoutParams)) return original;
+            LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams((LinearLayout.LayoutParams) original);
+            if (spaced.bottomMargin == 0) spaced.bottomMargin = dp(8);
+            return spaced;
+        }
+        @Override public void addView(View child, int index, ViewGroup.LayoutParams params) { super.addView(child, index, withBottomGap(params)); }
+    }
     private LinearLayout.LayoutParams params(int w, int h) { return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h)); }
     private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
     private android.graphics.drawable.GradientDrawable roundRect(int color, int radius) { android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d; }

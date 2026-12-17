@@ -2,6 +2,11 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.2.2] — 2026-12-17
+
+- Added consistent breathing room between stacked controls and content across the app.
+- Enlarged the signature row on the Print cards page and gave it room to scale without clipping.
+
 ## [1.2.1] — 2026-12-17
 
 - Moved message building to its own **Message** tab to reduce crowding on the Speak screen.
