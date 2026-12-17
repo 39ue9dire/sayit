@@ -2,6 +2,14 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.2.1] — 2026-12-17
+
+- Moved message building to its own **Message** tab to reduce crowding on the Speak screen.
+- Replaced long horizontal topic rows with readable topic dropdowns.
+- Added step-by-step instructions and large, labeled phrase rows.
+- Updated Undo, Clear, Speak, and Copy immediately when the message changes.
+- Made the language and text-size controls clearer.
+
 ## [1.2.0] — 2026-12-17
 
 - Added an optional sentence builder that combines cards into a message.
