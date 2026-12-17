@@ -43,11 +43,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 import java.text.Normalizer;
 
 public class MainActivity extends Activity {
+    private static final int EXPORT_PHRASES = 4101, IMPORT_PHRASES = 4102;
     private static final int INK = 0xff171a25, MUTED = 0xff535a6b, PAPER = 0xfff5f6fa;
     private static final int BLUE = 0xff3949cb;
     private final List<Phrase> phrases = new ArrayList<>();
@@ -274,6 +279,16 @@ public class MainActivity extends Activity {
         pageHeading(language.equals("en") ? "Make it yours" : "Personaliza tu tablero",
                 language.equals("en") ? "Add phrases you use. Your choices stay on this device." : "Añade frases que uses. Se guardan en este dispositivo.");
         Button add = actionButton(language.equals("en") ? "＋  Add a phrase" : "＋  Añadir frase", true); root.addView(add, params(-1, 52)); add.setOnClickListener(v -> addPhraseDialog());
+        LinearLayout backupActions = row(); backupActions.setPadding(0, dp(9), 0, dp(4));
+        Button export = actionButton(language.equals("en") ? "Back up" : "Crear copia", false);
+        Button importBackup = actionButton(language.equals("en") ? "Restore" : "Restaurar", false);
+        LinearLayout.LayoutParams backupButtonParams = new LinearLayout.LayoutParams(0, dp(48), 1); backupButtonParams.rightMargin = dp(6); backupActions.addView(export, backupButtonParams);
+        LinearLayout.LayoutParams restoreButtonParams = new LinearLayout.LayoutParams(0, dp(48), 1); restoreButtonParams.leftMargin = dp(6); backupActions.addView(importBackup, restoreButtonParams);
+        root.addView(backupActions, params(-1, -2));
+        export.setContentDescription(language.equals("en") ? "Back up your custom phrases and saved favorites" : "Crear una copia de tus frases y favoritas");
+        importBackup.setContentDescription(language.equals("en") ? "Restore custom phrases and saved favorites from a backup" : "Restaurar frases y favoritas desde una copia");
+        export.setOnClickListener(v -> exportPhraseBackup()); importBackup.setOnClickListener(v -> importPhraseBackup());
+        TextView backupHint = text(language.equals("en") ? "Move your custom phrases and favorites to another device." : "Lleva tus frases y favoritas a otro dispositivo.", 12, MUTED, false); backupHint.setPadding(0, dp(3), 0, dp(7)); root.addView(backupHint);
         int count = 0; for (Phrase p : phrases) if (p.custom) count++;
         TextView section = text((language.equals("en") ? "YOUR PHRASES  ·  " : "TUS FRASES  ·  ") + count, 11, BLUE, true); section.setLetterSpacing(.08f); section.setPadding(0, dp(24), 0, dp(10)); root.addView(section);
         List<Phrase> custom = new ArrayList<>(); for (Phrase p : phrases) if (p.custom) custom.add(p);
@@ -488,6 +503,66 @@ public class MainActivity extends Activity {
         JSONArray arr = new JSONArray();
         try { for (Phrase p : phrases) if (p.custom) { JSONObject o = new JSONObject(); o.put("category", p.category); o.put("emoji", p.emoji); o.put("en", p.en); o.put("es", p.es); arr.put(o); } } catch (Exception ignored) { }
         prefs.edit().putString("custom", arr.toString()).apply();
+    }
+
+    private void exportPhraseBackup() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "sayit-phrases.json");
+        startActivityForResult(intent, EXPORT_PHRASES);
+    }
+
+    private void importPhraseBackup() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        startActivityForResult(intent, IMPORT_PHRASES);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            if (requestCode == EXPORT_PHRASES) {
+                JSONObject backup = new JSONObject(); backup.put("format", "sayit-phrases"); backup.put("version", 1);
+                JSONArray custom = new JSONArray();
+                for (Phrase phrase : phrases) if (phrase.custom) { JSONObject item = new JSONObject(); item.put("category", phrase.category); item.put("emoji", phrase.emoji); item.put("en", phrase.en); item.put("es", phrase.es); custom.put(item); }
+                JSONArray saved = new JSONArray(); for (String favorite : favorites) saved.put(favorite);
+                backup.put("customPhrases", custom); backup.put("favorites", saved);
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open the selected file");
+                    output.write(backup.toString(2).getBytes(StandardCharsets.UTF_8));
+                }
+                Toast.makeText(this, language.equals("en") ? "Backup saved." : "Copia guardada.", Toast.LENGTH_SHORT).show();
+            } else if (requestCode == IMPORT_PHRASES) {
+                StringBuilder json = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(getContentResolver().openInputStream(uri), StandardCharsets.UTF_8))) { String line; while ((line = reader.readLine()) != null) json.append(line); }
+                JSONObject backup = new JSONObject(json.toString());
+                if (!"sayit-phrases".equals(backup.optString("format"))) throw new IllegalArgumentException("Not a Say It backup");
+                JSONArray savedPhrases = backup.optJSONArray("customPhrases");
+                int added = 0;
+                if (savedPhrases != null) for (int i = 0; i < savedPhrases.length(); i++) {
+                    JSONObject item = savedPhrases.optJSONObject(i); if (item == null) continue;
+                    String en = item.optString("en", "").trim(), es = item.optString("es", "").trim();
+                    if (en.isEmpty() || es.isEmpty() || hasCustomPhrase(en, es)) continue;
+                    phrases.add(new Phrase(normalizeCategory(item.optString("category", "Everyday")), item.optString("emoji", "💬"), en, es, true)); added++;
+                }
+                JSONArray saved = backup.optJSONArray("favorites");
+                if (saved != null) for (int i = 0; i < saved.length(); i++) { String phrase = saved.optString(i, "").trim(); if (!phrase.isEmpty()) favorites.add(phrase); }
+                saveCustom(); prefs.edit().putStringSet("favorites", new HashSet<>(favorites)).apply();
+                activeCategory = "All"; buildScreen();
+                Toast.makeText(this, language.equals("en") ? (added + " phrases restored. Existing phrases were kept.") : (added + " frases restauradas. Se conservaron las existentes."), Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, language.equals("en") ? "This file is not a valid Say It backup." : "Este archivo no es una copia válida de Say It.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean hasCustomPhrase(String en, String es) {
+        for (Phrase phrase : phrases) if (phrase.custom && normalized(phrase.en).equals(normalized(en)) && normalized(phrase.es).equals(normalized(es))) return true;
+        return false;
     }
 
     private void printCards() {

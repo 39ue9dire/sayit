@@ -1,12 +1,14 @@
 # Say It
 
+Current release: **1.1.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
+
 Say It is a free, offline-friendly English–Spanish communication app for people who find speaking difficult. Browse, search, and tap large phrase cards to display or speak messages when your device supports speech. Save favorites, add your own phrases, and print bilingual cards for use anywhere.
 
 The project is an Android application built to make everyday communication more accessible and customizable.
 
 ## Download
 
-Download the [Say It 1.0 beta.2 APK](https://github.com/39ue9dire/sayit/releases/download/v1.0-beta.2/sayit_1.0-beta.2.apk) for Android 6.0 or newer, or read the [release notes](https://github.com/39ue9dire/sayit/releases/tag/v1.0-beta.2).
+Download [Say It 1.1.0](https://github.com/39ue9dire/sayit/releases/download/v1.1.0/sayit_1.1.0.apk) for Android 6.0 or newer, or read the [release notes](https://github.com/39ue9dire/sayit/releases/tag/v1.1.0).
 
 ## Features
 
@@ -18,6 +20,7 @@ Download the [Say It 1.0 beta.2 APK](https://github.com/39ue9dire/sayit/releases
 - Optional text-to-speech using Android's installed speech voices
 - Copy the current phrase with one tap
 - Increase on-screen text size using the header control
+- Back up and restore custom phrases and saved favorites as a portable JSON file
 - Print bilingual communication cards using Android's print service
 - Offline access to the board and saved phrases
 
