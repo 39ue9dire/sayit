@@ -4,6 +4,10 @@ Say It is a free, offline-friendly English–Spanish communication app for peopl
 
 The project is an Android application built to make everyday communication more accessible and customizable.
 
+## Download
+
+Download the [Say It 1.0 beta.2 APK](https://github.com/39ue9dire/sayit/releases/download/v1.0-beta.2/sayit_1.0-beta.2.apk) for Android 6.0 or newer, or read the [release notes](https://github.com/39ue9dire/sayit/releases/tag/v1.0-beta.2).
+
 ## Features
 
 - 80+ built-in phrases in English and Spanish, organized into categories
