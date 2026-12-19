@@ -1,0 +1,25 @@
+{
+  "tag": "pt-BR",
+  "name": "Português (Brasil) · Portuguese",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "Preciso de ajuda",
+    "needs_please_wait": "Espere um pouco, por favor",
+    "words_i_need": "Eu preciso de",
+    "words_i_want": "Eu quero",
+    "words_stop": "Pare",
+    "words_water": "água",
+    "food_i_m_hungry": "Estou com fome",
+    "food_i_m_thirsty": "Estou com sede",
+    "health_i_m_in_pain": "Estou com dor",
+    "health_i_need_a_doctor": "Preciso de um médico",
+    "health_i_need_the_bathroom": "Preciso ir ao banheiro",
+    "people_please_listen_to_me": "Por favor, me escute",
+    "people_give_me_time_to_answer": "Por favor, me dê tempo para responder",
+    "people_i_communicate_with_this_app": "Eu me comunico por este aplicativo",
+    "choices_yes": "Sim",
+    "choices_no": "Não",
+    "everyday_hello": "Olá",
+    "everyday_thank_you": "Obrigado/a"
+  }
+}

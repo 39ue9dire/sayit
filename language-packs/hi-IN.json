@@ -1,0 +1,25 @@
+{
+  "tag": "hi-IN",
+  "name": "हिन्दी · Hindi",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "मुझे मदद चाहिए",
+    "needs_please_wait": "कृपया इंतज़ार करें",
+    "words_i_need": "मुझे चाहिए",
+    "words_i_want": "मुझे चाहिए",
+    "words_stop": "रुकिए",
+    "words_water": "पानी",
+    "food_i_m_hungry": "मुझे भूख लगी है",
+    "food_i_m_thirsty": "मुझे प्यास लगी है",
+    "health_i_m_in_pain": "मुझे दर्द हो रहा है",
+    "health_i_need_a_doctor": "मुझे डॉक्टर चाहिए",
+    "health_i_need_the_bathroom": "मुझे शौचालय जाना है",
+    "people_please_listen_to_me": "कृपया मेरी बात सुनिए",
+    "people_give_me_time_to_answer": "कृपया मुझे जवाब देने का समय दें",
+    "people_i_communicate_with_this_app": "मैं इस ऐप से बात करता/करती हूँ",
+    "choices_yes": "हाँ",
+    "choices_no": "नहीं",
+    "everyday_hello": "नमस्ते",
+    "everyday_thank_you": "धन्यवाद"
+  }
+}

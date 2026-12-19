@@ -1,8 +1,8 @@
 # Say It
 
-Current release: **1.3.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
+Current source version: **1.4.0**. The latest published release is **1.3.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
-Say It is a free, offline-friendly English–Spanish communication app for people who find speaking difficult. Browse, search, and tap large phrase cards to display or speak messages when your device supports speech. Save favorites, add your own phrases, and print bilingual cards for use anywhere.
+Say It is a free, offline-friendly communication app for people who find speaking difficult. English and Mexican Spanish are built in; optional small language packs add starter phrases in more languages. Browse, search, and tap large phrase cards to display or speak messages when your device supports speech. Save favorites, add your own phrases, and print cards for use anywhere.
 
 The project is an Android application built to make everyday communication more accessible and customizable.
 
@@ -20,6 +20,9 @@ Download [Say It 1.3.0](https://github.com/39ue9dire/sayit/releases/download/v1.
 - Optional text-to-speech using Android's installed speech voices
 - Choose whether tapping a card speaks immediately; an explicit Speak button is always available
 - Adjust speech speed from slower to faster, saved on the device
+- Download small starter phrase packs for Mandarin, Hindi, Arabic, French, Bengali, and Portuguese; use installed packs offline
+- Choose a main phrase language and an optional second language, independently from the app interface language
+- New language pack wording is marked as draft until reviewed by fluent speakers
 - Copy the current phrase with one tap
 - Increase on-screen text size using the header control
 - Back up and restore custom phrases and saved favorites as a portable JSON file
@@ -51,7 +54,7 @@ The app supports Android 6.0 (API 23) and later. The first build may need an int
 
 ## Privacy
 
-Say It does not require an account. The selected language, larger-text preference, speech-on-tap choice, speech speed, favorite phrases, and custom phrases are stored locally on the device. Opening the creator's website or using a printer invokes the corresponding Android service.
+Say It does not require an account. The selected interface and phrase languages, downloaded phrase packs, larger-text preference, speech-on-tap choice, speech speed, favorite phrases, and custom phrases are stored locally on the device. Downloading a language pack needs an internet connection; installed packs work offline. Speech depends on the voices installed on the device.
 
 ## Project details
 

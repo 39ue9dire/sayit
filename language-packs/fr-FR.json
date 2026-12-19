@@ -1,0 +1,25 @@
+{
+  "tag": "fr-FR",
+  "name": "Français · French",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "J’ai besoin d’aide",
+    "needs_please_wait": "Attendez, s’il vous plaît",
+    "words_i_need": "J’ai besoin de",
+    "words_i_want": "Je veux",
+    "words_stop": "Arrêtez",
+    "words_water": "de l’eau",
+    "food_i_m_hungry": "J’ai faim",
+    "food_i_m_thirsty": "J’ai soif",
+    "health_i_m_in_pain": "J’ai mal",
+    "health_i_need_a_doctor": "J’ai besoin d’un médecin",
+    "health_i_need_the_bathroom": "J’ai besoin d’aller aux toilettes",
+    "people_please_listen_to_me": "Écoutez-moi, s’il vous plaît",
+    "people_give_me_time_to_answer": "Laissez-moi le temps de répondre",
+    "people_i_communicate_with_this_app": "J’utilise cette application pour communiquer",
+    "choices_yes": "Oui",
+    "choices_no": "Non",
+    "everyday_hello": "Bonjour",
+    "everyday_thank_you": "Merci"
+  }
+}

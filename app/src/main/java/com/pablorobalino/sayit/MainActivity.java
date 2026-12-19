@@ -55,6 +55,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 import java.text.Normalizer;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.ByteArrayOutputStream;
+import android.os.Handler;
+import android.os.Looper;
 
 public class MainActivity extends Activity {
     private static final int EXPORT_PHRASES = 4101, IMPORT_PHRASES = 4102;
@@ -67,6 +72,7 @@ public class MainActivity extends Activity {
     private TextView languageButton;
     private String language = "en", activeCategory = "All", activeTab = "board", builderCategory = "All", builderSearchQuery = "";
     private String currentEn = "", currentEs = "";
+    private String currentSpeechText = "", primaryPhraseLanguage = "en", secondaryPhraseLanguage = "es-MX";
     private int boardIndex;
     private boolean cardAnimating, largeText, speakOnTap;
     private float speechRate;
@@ -101,7 +107,10 @@ public class MainActivity extends Activity {
         largeText = prefs.getBoolean("largeText", false);
         speakOnTap = prefs.getBoolean("speakOnTap", true);
         speechRate = prefs.getFloat("speechRate", 1.0f);
+        primaryPhraseLanguage = prefs.getString("primaryPhraseLanguage", "en");
+        secondaryPhraseLanguage = prefs.getString("secondaryPhraseLanguage", "es-MX");
         loadPhrases();
+        applyStoredLanguagePacks();
         if (state != null) {
             activeTab = state.getString("activeTab", "board"); activeCategory = state.getString("activeCategory", "All");
             searchQuery = state.getString("searchQuery", ""); boardIndex = state.getInt("boardIndex", 0);
@@ -112,7 +121,7 @@ public class MainActivity extends Activity {
         }
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
-            if (ttsReady) { tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); tts.setSpeechRate(speechRate); }
+            if (ttsReady) { tts.setLanguage(Locale.forLanguageTag(primaryPhraseLanguage)); tts.setSpeechRate(speechRate); }
         });
         buildScreen();
     }
@@ -509,7 +518,102 @@ public class MainActivity extends Activity {
         });
         panel.addView(speed, params(-1, 54));
         LinearLayout speedEnds = row(); TextView slower = text(language.equals("en") ? "Slower" : "Más lenta", 12, MUTED, false); TextView faster = text(language.equals("en") ? "Faster" : "Más rápida", 12, MUTED, false); speedEnds.addView(slower, new LinearLayout.LayoutParams(0, -2, 1)); faster.setGravity(Gravity.RIGHT); speedEnds.addView(faster); panel.addView(speedEnds);
+        addPhraseLanguageControls(panel);
         LinearLayout.LayoutParams panelParams = params(-1, -2); panelParams.bottomMargin = dp(12); root.addView(panel, panelParams);
+    }
+
+    private void addPhraseLanguageControls(LinearLayout panel) {
+        TextView heading = text(language.equals("en") ? "Phrase languages" : "Idiomas de las frases", 16, INK, true); heading.setPadding(0, dp(18), 0, dp(4)); panel.addView(heading);
+        TextView detail = text(language.equals("en") ? "Choose the language to speak and an optional translation." : "Elige el idioma para hablar y una traducción opcional.", 13, MUTED, false); panel.addView(detail);
+        Button choose = actionButton((language.equals("en") ? "Choose: " : "Elegir: ") + languagePackName(primaryPhraseLanguage) + (secondaryPhraseLanguage.isEmpty() ? "" : " + " + languagePackName(secondaryPhraseLanguage)), false);
+        choose.setContentDescription(language.equals("en") ? "Choose the main phrase language and optional translation language" : "Elige el idioma principal y una traducción opcional");
+        LinearLayout.LayoutParams chooseParams = params(-1, 52); chooseParams.topMargin = dp(8); panel.addView(choose, chooseParams); choose.setOnClickListener(v -> choosePhraseLanguages());
+        TextView downloadTitle = text(language.equals("en") ? "Download a language pack" : "Descargar un paquete de idioma", 15, INK, true); downloadTitle.setPadding(0, dp(14), 0, dp(5)); panel.addView(downloadTitle);
+        addPackDownloadRow(panel, "zh-CN", "中文 · Mandarin Chinese");
+        addPackDownloadRow(panel, "hi-IN", "हिन्दी · Hindi");
+        addPackDownloadRow(panel, "ar", "العربية · Arabic");
+        addPackDownloadRow(panel, "fr-FR", "Français · French");
+        addPackDownloadRow(panel, "bn-BD", "বাংলা · Bengali");
+        addPackDownloadRow(panel, "pt-BR", "Português · Portuguese");
+        TextView reviewNote = text(language.equals("en") ? "New phrase packs are marked as drafts until fluent speakers review them." : "Los paquetes nuevos se marcan como borradores hasta que los revise una persona hablante del idioma.", 12, MUTED, false); reviewNote.setPadding(0, dp(5), 0, 0); panel.addView(reviewNote);
+    }
+
+    private void addPackDownloadRow(LinearLayout panel, String tag, String label) {
+        LinearLayout line = row(); line.setGravity(Gravity.CENTER_VERTICAL); line.setPadding(dp(10), dp(5), dp(6), dp(5)); line.setBackground(roundRect(0xfff5f6fa, 13));
+        TextView name = text(label, 14, INK, true); line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        Button action = actionButton(isLanguagePackInstalled(tag) ? (language.equals("en") ? "Ready" : "Lista") : (language.equals("en") ? "Download" : "Descargar"), false); action.setMinHeight(dp(44)); action.setEnabled(!isLanguagePackInstalled(tag)); line.addView(action, params(-2, 46));
+        action.setOnClickListener(v -> downloadLanguagePack(tag, label, action));
+        LinearLayout.LayoutParams rowParams = params(-1, -2); rowParams.topMargin = dp(5); panel.addView(line, rowParams);
+    }
+
+    private void choosePhraseLanguages() {
+        List<String> installed = installedLanguageTags(); String[] names = new String[installed.size()];
+        for (int i = 0; i < installed.size(); i++) names[i] = languagePackName(installed.get(i));
+        new AlertDialog.Builder(this).setTitle(language.equals("en") ? "Main phrase language" : "Idioma principal")
+                .setItems(names, (dialog, which) -> {
+                    primaryPhraseLanguage = installed.get(which);
+                    ArrayList<String> secondaryTags = new ArrayList<>(); ArrayList<String> secondaryLabels = new ArrayList<>();
+                    secondaryLabels.add(language.equals("en") ? "No translation" : "Sin traducción");
+                    for (int i = 0; i < installed.size(); i++) if (!installed.get(i).equals(primaryPhraseLanguage)) { secondaryTags.add(installed.get(i)); secondaryLabels.add(names[i]); }
+                    new AlertDialog.Builder(this).setTitle(language.equals("en") ? "Also show" : "También mostrar")
+                            .setItems(secondaryLabels.toArray(new String[0]), (d, selected) -> {
+                                secondaryPhraseLanguage = selected == 0 ? "" : secondaryTags.get(selected - 1);
+                                prefs.edit().putString("primaryPhraseLanguage", primaryPhraseLanguage).putString("secondaryPhraseLanguage", secondaryPhraseLanguage).apply();
+                                if (ttsReady) tts.setLanguage(Locale.forLanguageTag(primaryPhraseLanguage));
+                                activeCategory = "All"; boardIndex = 0; buildScreen();
+                            }).show();
+                }).show();
+    }
+
+    private List<String> installedLanguageTags() {
+        ArrayList<String> tags = new ArrayList<>(); tags.add("en"); tags.add("es-MX");
+        for (String tag : prefs.getStringSet("installedLanguagePacks", new HashSet<>())) if (!tags.contains(tag)) tags.add(tag);
+        return tags;
+    }
+
+    private boolean isLanguagePackInstalled(String tag) { return tag.equals("en") || tag.equals("es-MX") || prefs.getStringSet("installedLanguagePacks", new HashSet<>()).contains(tag); }
+
+    private String languagePackName(String tag) {
+        if (tag.equals("en")) return "English"; if (tag.equals("es-MX")) return "Español (México)";
+        try { return new JSONObject(prefs.getString("languagePack_" + tag, "{}")).optString("name", tag); } catch (Exception ignored) { return tag; }
+    }
+
+    private void downloadLanguagePack(String tag, String label, Button button) {
+        button.setEnabled(false); button.setText(language.equals("en") ? "Loading…" : "Descargando…");
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://raw.githubusercontent.com/39ue9dire/sayit/main/language-packs/" + tag + ".json");
+                connection = (HttpURLConnection) url.openConnection(); connection.setConnectTimeout(12000); connection.setReadTimeout(12000); connection.setRequestMethod("GET");
+                if (connection.getResponseCode() != 200) throw new IllegalStateException("Pack unavailable");
+                ByteArrayOutputStream output = new ByteArrayOutputStream(); byte[] buffer = new byte[4096]; int read;
+                java.io.InputStream input = connection.getInputStream();
+                try { while ((read = input.read(buffer)) != -1) { if (output.size() + read > 180000) throw new IllegalStateException("Pack too large"); output.write(buffer, 0, read); } } finally { input.close(); }
+                String json = output.toString("UTF-8"); JSONObject pack = new JSONObject(json);
+                if (!tag.equals(pack.optString("tag")) || pack.optJSONObject("translations") == null) throw new IllegalStateException("Invalid pack");
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    HashSet<String> installed = new HashSet<>(prefs.getStringSet("installedLanguagePacks", new HashSet<>())); installed.add(tag);
+                    prefs.edit().putString("languagePack_" + tag, json).putStringSet("installedLanguagePacks", installed).apply();
+                    applyLanguagePack(pack); buildScreen();
+                    Toast.makeText(this, language.equals("en") ? label + " pack downloaded for offline use." : "Paquete de " + label + " descargado para usar sin conexión.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception error) {
+                new Handler(Looper.getMainLooper()).post(() -> { button.setEnabled(true); button.setText(language.equals("en") ? "Retry" : "Reintentar"); Toast.makeText(this, language.equals("en") ? "Could not download this pack. Check your connection and try again." : "No se pudo descargar. Revisa tu conexión e inténtalo otra vez.", Toast.LENGTH_LONG).show(); });
+            } finally { if (connection != null) connection.disconnect(); }
+        }).start();
+    }
+
+    private void applyStoredLanguagePacks() {
+        for (String tag : prefs.getStringSet("installedLanguagePacks", new HashSet<>())) {
+            try { applyLanguagePack(new JSONObject(prefs.getString("languagePack_" + tag, "{}"))); } catch (Exception ignored) { }
+        }
+        if (!isLanguagePackInstalled(primaryPhraseLanguage)) primaryPhraseLanguage = "en";
+        if (!secondaryPhraseLanguage.isEmpty() && !isLanguagePackInstalled(secondaryPhraseLanguage)) secondaryPhraseLanguage = "es-MX";
+    }
+
+    private void applyLanguagePack(JSONObject pack) {
+        String tag = pack.optString("tag"); JSONObject translations = pack.optJSONObject("translations"); if (translations == null) return;
+        for (Phrase phrase : phrases) { String translated = translations.optString(phrase.id, ""); if (!translated.isEmpty()) phrase.translations.put(tag, translated); }
     }
 
     private String speechRateLabel() {
@@ -523,13 +627,13 @@ public class MainActivity extends Activity {
         LinearLayout row = this.row(); row.setGravity(Gravity.CENTER_VERTICAL);
         Phrase help = phrases.get(0); PhraseIcon icon = new PhraseIcon(this, help); row.addView(icon, params(48, 48));
         LinearLayout sample = column(); sample.setPadding(dp(13), 0, 0, 0);
-        sample.addView(text(language.equals("en") ? help.en : help.es, 17, INK, true));
-        sample.addView(text(language.equals("en") ? help.es : help.en, 13, MUTED, false)); row.addView(sample);
+        sample.addView(text(help.translation(primaryPhraseLanguage), 17, INK, true));
+        sample.addView(text(secondaryPhraseLanguage.isEmpty() ? "" : help.translation(secondaryPhraseLanguage), 13, MUTED, false)); row.addView(sample);
         preview.addView(row); root.addView(preview, params(-1, -2));
-        int pages = (phrases.size() + 7) / 8;
+        int printableCount = printablePhrases().size(); int pages = (printableCount + 7) / 8;
         LinearLayout details = row(); details.setGravity(Gravity.CENTER_VERTICAL); details.setPadding(0, dp(20), 0, dp(8));
         TextView count = materialLabel("grid_view", 21, BLUE); count.setGravity(Gravity.CENTER); details.addView(count, params(36, 36));
-        details.addView(text(phrases.size() + (language.equals("en") ? " cards · " : " tarjetas · ") + pages + (language.equals("en") ? " pages" : " páginas"), 15, INK, true)); root.addView(details);
+        details.addView(text(printableCount + (language.equals("en") ? " cards · " : " tarjetas · ") + pages + (language.equals("en") ? " pages" : " páginas"), 15, INK, true)); root.addView(details);
         TextView note = text(language.equals("en") ? "Each card includes English and Spanish. Choose Print cards to open your device’s print options." : "Cada tarjeta incluye inglés y español. Toca Imprimir para ver las opciones de tu dispositivo.", 14, MUTED, false); note.setLineSpacing(dp(3), 1f); root.addView(note);
         Button print = actionButton(language.equals("en") ? "▤  Print cards" : "▤  Imprimir tarjetas", true); LinearLayout.LayoutParams p = params(-1, 54); p.topMargin = dp(22); root.addView(print, p); print.setOnClickListener(v -> printCards());
 
@@ -622,7 +726,7 @@ public class MainActivity extends Activity {
     private void renderBoard() {
         List<Phrase> visible = visiblePhrases();
         if (visible.isEmpty()) {
-            currentEn = ""; currentEs = ""; flashcardIcon.setVisibility(View.GONE); favoriteButton.setVisibility(View.GONE); copyButton.setVisibility(View.GONE);
+            currentEn = ""; currentEs = ""; currentSpeechText = ""; flashcardIcon.setVisibility(View.GONE); favoriteButton.setVisibility(View.GONE); copyButton.setVisibility(View.GONE);
             flashcardCategory.setText(language.equals("en") ? "NO MATCHES" : "SIN RESULTADOS");
             flashcardPhrase.setText(language.equals("en") ? "No phrases found" : "No se encontraron frases");
             flashcardTranslation.setText(language.equals("en") ? "Try another search or category." : "Prueba otra búsqueda o categoría.");
@@ -635,22 +739,24 @@ public class MainActivity extends Activity {
         boardIndex = Math.max(0, Math.min(boardIndex, visible.size() - 1));
         Phrase phrase = visible.get(boardIndex);
         currentEn = phrase.en; currentEs = phrase.es;
+        currentSpeechText = phrase.translation(primaryPhraseLanguage);
         flashcard.setBackground(roundRect(tileColor(phrase.category), 24));
         flashcardIcon.setPhrase(phrase);
         flashcardCategory.setText(categoryLabel(phrase.category).toUpperCase(Locale.ROOT));
-        flashcardPhrase.setText(language.equals("en") ? phrase.en : phrase.es);
-        flashcardTranslation.setText(language.equals("en") ? phrase.es : phrase.en);
+        flashcardPhrase.setText(currentSpeechText);
+        String secondaryText = secondaryPhraseLanguage.isEmpty() ? "" : phrase.translation(secondaryPhraseLanguage);
+        flashcardTranslation.setText(secondaryText);
         copyButton.setVisibility(View.VISIBLE);
-        String primaryPhrase = language.equals("en") ? phrase.en : phrase.es;
-        String secondaryPhrase = language.equals("en") ? phrase.es : phrase.en;
+        String primaryPhrase = currentSpeechText;
+        String secondaryPhrase = secondaryText;
         String positionLabel = language.equals("en") ? ("Card " + (boardIndex + 1) + " of " + visible.size()) : ("Tarjeta " + (boardIndex + 1) + " de " + visible.size());
-        flashcard.setContentDescription(primaryPhrase + ". " + (language.equals("en") ? "Spanish: " : "Inglés: ") + secondaryPhrase + ". " + positionLabel + ". " + (language.equals("en") ? "Double tap to speak." : "Toca dos veces para hablar."));
+        flashcard.setContentDescription(primaryPhrase + (secondaryPhrase.isEmpty() ? "" : ". " + languagePackName(secondaryPhraseLanguage) + ": " + secondaryPhrase) + ". " + positionLabel + ". " + (language.equals("en") ? "Double tap to speak." : "Toca dos veces para hablar."));
         cardCounter.setContentDescription(positionLabel);
         boolean saved = favorites.contains(phrase.en);
         favoriteButton.setText(saved ? "favorite" : "favorite_border");
         favoriteButton.setTypeface(saved ? materialSymbolsFilled : materialSymbols);
         favoriteButton.setContentDescription(language.equals("en") ? (saved ? "Remove from saved phrases" : "Save this phrase") : (saved ? "Quitar de frases guardadas" : "Guardar esta frase"));
-        copyButton.setContentDescription(language.equals("en") ? "Copy " + phrase.en : "Copiar " + phrase.es);
+        copyButton.setContentDescription(language.equals("en") ? "Copy " + primaryPhrase : "Copiar " + primaryPhrase);
         cardCounter.setText((boardIndex + 1) + "  /  " + visible.size());
         boolean canBrowse = visible.size() > 1;
         previousCard.setEnabled(canBrowse); previousCard.setAlpha(canBrowse ? 1f : .35f);
@@ -673,9 +779,9 @@ public class MainActivity extends Activity {
     private void cancelCardAnimation() {
         if (cardAnimating && flashcard != null) { flashcard.animate().cancel(); flashcard.setTranslationX(0); flashcard.setAlpha(1f); cardAnimating = false; }
     }
-    private void speakCurrentCard() { speak(language.equals("en") ? currentEn : currentEs); }
+    private void speakCurrentCard() { speak(currentSpeechText, primaryPhraseLanguage); }
     private void copyCurrentCard() {
-        String value = language.equals("en") ? currentEn : currentEs;
+        String value = currentSpeechText;
         if (value.isEmpty()) return;
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("Say It phrase", value));
@@ -685,8 +791,9 @@ public class MainActivity extends Activity {
         List<Phrase> visible = new ArrayList<>(); String query = normalized(searchQuery);
         for (Phrase phrase : phrases) {
             boolean categoryMatch = activeCategory.equals("All") || (activeCategory.equals("Saved") ? favorites.contains(phrase.en) : phrase.category.equals(activeCategory));
-            boolean searchMatch = query.isEmpty() || normalized(phrase.en).contains(query) || normalized(phrase.es).contains(query);
-            if (categoryMatch && searchMatch) visible.add(phrase);
+            boolean hasPrimary = !phrase.translation(primaryPhraseLanguage).isEmpty();
+            boolean searchMatch = query.isEmpty() || phrase.translations.values().stream().anyMatch(value -> normalized(value).contains(query));
+            if (categoryMatch && searchMatch && hasPrimary) visible.add(phrase);
         }
         return visible;
     }
@@ -701,7 +808,15 @@ public class MainActivity extends Activity {
     }
 
     private void toggleLanguage() { language = language.equals("en") ? "es" : "en"; prefs.edit().putString("language", language).apply(); if (ttsReady) tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); buildScreen(); languageButton.announceForAccessibility(language.equals("en") ? "Language changed to English" : "Idioma cambiado a español"); }
-    private void speak(String value) { if (ttsReady) { tts.setSpeechRate(speechRate); tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "sayit-phrase"); } else Toast.makeText(this, language.equals("en") ? "Speech is not available on this device." : "La voz no está disponible en este dispositivo.", Toast.LENGTH_SHORT).show(); }
+    private void speak(String value) { speak(value, language.equals("en") ? "en-US" : "es-MX"); }
+    private void speak(String value, String localeTag) {
+        if (!ttsReady) { Toast.makeText(this, language.equals("en") ? "Speech is not available on this device." : "La voz no está disponible en este dispositivo.", Toast.LENGTH_SHORT).show(); return; }
+        int languageStatus = tts.setLanguage(Locale.forLanguageTag(localeTag));
+        if (languageStatus == TextToSpeech.LANG_MISSING_DATA || languageStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Toast.makeText(this, language.equals("en") ? "This device has no speech voice for that language. The phrase is still available as text." : "Este dispositivo no tiene voz para ese idioma. La frase sigue disponible como texto.", Toast.LENGTH_LONG).show(); return;
+        }
+        tts.setSpeechRate(speechRate); tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "sayit-phrase");
+    }
 
     private void addPhraseDialog() {
         LinearLayout form = column(); form.setPadding(dp(22), dp(8), dp(22), 0);
@@ -784,15 +899,18 @@ public class MainActivity extends Activity {
 
     private void printCards() {
         PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-        manager.print("Say It phrase cards", new CardsAdapter(), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
+        manager.print("Say It phrase cards", new CardsAdapter(printablePhrases()), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
     }
+    private List<Phrase> printablePhrases() { List<Phrase> out = new ArrayList<>(); for (Phrase phrase : phrases) if (!phrase.translation(primaryPhraseLanguage).isEmpty()) out.add(phrase); return out; }
     private class CardsAdapter extends PrintDocumentAdapter {
+        private final List<Phrase> printPhrases;
         private int pageCount;
         private PrintAttributes attributes;
+        CardsAdapter(List<Phrase> printPhrases) { this.printPhrases = printPhrases; }
         @Override public void onLayout(android.print.PrintAttributes oldA, android.print.PrintAttributes newA, android.os.CancellationSignal cancel, LayoutResultCallback callback, android.os.Bundle extras) {
             if (cancel.isCanceled()) { callback.onLayoutCancelled(); return; }
             attributes = newA;
-            pageCount = Math.max(1, (phrases.size() + 7) / 8);
+            pageCount = Math.max(1, (printPhrases.size() + 7) / 8);
             PrintDocumentInfo info = new PrintDocumentInfo.Builder("Say-It-cards.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pageCount).build();
             callback.onLayoutFinished(info, true);
         }
@@ -809,14 +927,14 @@ public class MainActivity extends Activity {
                 c.drawColor(0xffffffff);
                 paint.setColor(INK); paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); paint.setTextSize(26); c.drawText("say it", 25, 38, paint);
                 paint.setTextSize(10); paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); paint.setColor(MUTED); c.drawText("COMMUNICATION CARDS  ·  ENGLISH + ESPAÑOL", 25, 55, paint);
-                for (int k = 0; k < 8 && page * 8 + k < phrases.size(); k++) {
+                for (int k = 0; k < 8 && page * 8 + k < printPhrases.size(); k++) {
                     int col = k % 2, row = k / 2, left = 25 + col * 273, top = 73 + row * 184;
-                    Phrase phrase = phrases.get(page * 8 + k);
+                    Phrase phrase = printPhrases.get(page * 8 + k);
                     paint.setStyle(Paint.Style.FILL); paint.setColor(tileColor(phrase.category)); c.drawRoundRect(left, top, left + 260, top + 170, 14, 14, paint);
                     paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.2f); paint.setColor(0xffc8cec7); c.drawRoundRect(left, top, left + 260, top + 170, 14, 14, paint); paint.setStyle(Paint.Style.FILL);
                     drawPhraseIcon(c, phrase, left + 16, top + 14, 38, paint);
-                    paint.setColor(INK); paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); paint.setTextSize(17); drawLines(c, phrase.en, left + 16, top + 83, 25, paint, 29);
-                    paint.setColor(MUTED); paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); paint.setTextSize(14); drawLines(c, phrase.es, left + 16, top + 133, 21, paint, 31);
+                    paint.setColor(INK); paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); paint.setTextSize(17); drawLines(c, phrase.translation(primaryPhraseLanguage), left + 16, top + 83, 25, paint, 29);
+                    paint.setColor(MUTED); paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); paint.setTextSize(14); drawLines(c, secondaryPhraseLanguage.isEmpty() ? "" : phrase.translation(secondaryPhraseLanguage), left + 16, top + 133, 21, paint, 31);
                 }
                 c.restore(); pdf.finishPage(p); written.add(new android.print.PageRange(page, page));
             }
@@ -917,9 +1035,17 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (activeTab.equals("about")) { activeTab = "cards"; buildScreen(); } else super.onBackPressed(); }
     @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
 
+    private String phraseId(String category, String english) { return normalized(category + "_" + english).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", ""); }
+
     private static class Phrase {
-        final String category, emoji, en, es; final boolean custom;
-        Phrase(String category, String emoji, String en, String es, boolean custom) { this.category = category; this.emoji = emoji; this.en = en; this.es = es; this.custom = custom; }
+        final String id, category, emoji, en, es; final boolean custom;
+        final java.util.Map<String, String> translations = new java.util.HashMap<>();
+        Phrase(String category, String emoji, String en, String es, boolean custom) {
+            this.category = category; this.emoji = emoji; this.en = en; this.es = es; this.custom = custom;
+            this.id = (category + "_" + en).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+            translations.put("en", en); translations.put("es-MX", es);
+        }
+        String translation(String tag) { return translations.getOrDefault(tag, ""); }
     }
 }
 

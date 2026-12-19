@@ -1,0 +1,25 @@
+{
+  "tag": "zh-CN",
+  "name": "中文（简体）· Mandarin Chinese",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "我需要帮助",
+    "needs_please_wait": "请等一下",
+    "words_i_need": "我需要",
+    "words_i_want": "我想要",
+    "words_stop": "停",
+    "words_water": "水",
+    "food_i_m_hungry": "我饿了",
+    "food_i_m_thirsty": "我渴了",
+    "health_i_m_in_pain": "我疼",
+    "health_i_need_a_doctor": "我需要看医生",
+    "health_i_need_the_bathroom": "我需要去洗手间",
+    "people_please_listen_to_me": "请听我说",
+    "people_give_me_time_to_answer": "请给我时间回答",
+    "people_i_communicate_with_this_app": "我用这个应用来交流",
+    "choices_yes": "是",
+    "choices_no": "不是",
+    "everyday_hello": "你好",
+    "everyday_thank_you": "谢谢"
+  }
+}

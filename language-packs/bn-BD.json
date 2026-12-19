@@ -1,0 +1,25 @@
+{
+  "tag": "bn-BD",
+  "name": "বাংলা · Bengali",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "আমার সাহায্য দরকার",
+    "needs_please_wait": "দয়া করে অপেক্ষা করুন",
+    "words_i_need": "আমার দরকার",
+    "words_i_want": "আমি চাই",
+    "words_stop": "থামুন",
+    "words_water": "পানি",
+    "food_i_m_hungry": "আমার ক্ষুধা লেগেছে",
+    "food_i_m_thirsty": "আমার পিপাসা লেগেছে",
+    "health_i_m_in_pain": "আমার ব্যথা হচ্ছে",
+    "health_i_need_a_doctor": "আমার একজন ডাক্তার দরকার",
+    "health_i_need_the_bathroom": "আমার বাথরুমে যেতে হবে",
+    "people_please_listen_to_me": "দয়া করে আমার কথা শুনুন",
+    "people_give_me_time_to_answer": "দয়া করে আমাকে উত্তর দেওয়ার সময় দিন",
+    "people_i_communicate_with_this_app": "আমি এই অ্যাপ দিয়ে যোগাযোগ করি",
+    "choices_yes": "হ্যাঁ",
+    "choices_no": "না",
+    "everyday_hello": "নমস্কার",
+    "everyday_thank_you": "ধন্যবাদ"
+  }
+}

@@ -2,6 +2,13 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.4.0] — 2026-12-19
+
+- Added downloadable, compact starter phrase packs for Mandarin, Hindi, Arabic, French, Bengali, and Portuguese.
+- Let people choose a main phrase language and an optional second language independently from the app interface language.
+- Saved downloaded packs on-device for offline use and kept English and Mexican Spanish available by default.
+- Marked new translations as drafts until fluent speakers review them; speech remains optional when a device lacks a matching voice.
+
 ## [1.3.0] — 2026-12-17
 
 - Added a dedicated Speak button for each phrase so speech does not depend on tapping the card.

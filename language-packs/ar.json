@@ -1,0 +1,25 @@
+{
+  "tag": "ar",
+  "name": "العربية · Arabic (Modern Standard)",
+  "reviewStatus": "draft",
+  "translations": {
+    "needs_i_need_help": "أحتاج إلى المساعدة",
+    "needs_please_wait": "من فضلك انتظر",
+    "words_i_need": "أحتاج إلى",
+    "words_i_want": "أريد",
+    "words_stop": "توقف",
+    "words_water": "ماء",
+    "food_i_m_hungry": "أنا جائع/جائعة",
+    "food_i_m_thirsty": "أنا عطشان/عطشى",
+    "health_i_m_in_pain": "أشعر بالألم",
+    "health_i_need_a_doctor": "أحتاج إلى طبيب",
+    "health_i_need_the_bathroom": "أحتاج إلى استخدام الحمام",
+    "people_please_listen_to_me": "من فضلك استمع إليّ",
+    "people_give_me_time_to_answer": "أعطني وقتًا للإجابة من فضلك",
+    "people_i_communicate_with_this_app": "أتواصل باستخدام هذا التطبيق",
+    "choices_yes": "نعم",
+    "choices_no": "لا",
+    "everyday_hello": "مرحبًا",
+    "everyday_thank_you": "شكرًا"
+  }
+}
