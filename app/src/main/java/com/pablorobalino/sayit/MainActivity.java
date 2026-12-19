@@ -31,6 +31,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -67,7 +68,8 @@ public class MainActivity extends Activity {
     private String language = "en", activeCategory = "All", activeTab = "board", builderCategory = "All", builderSearchQuery = "";
     private String currentEn = "", currentEs = "";
     private int boardIndex;
-    private boolean cardAnimating, largeText;
+    private boolean cardAnimating, largeText, speakOnTap;
+    private float speechRate;
     private LinearLayout flashcard;
     private PhraseIcon flashcardIcon;
     private TextView flashcardCategory, flashcardPhrase, flashcardTranslation, cardCounter;
@@ -97,6 +99,8 @@ public class MainActivity extends Activity {
         materialSymbolsFilled = Typeface.createFromAsset(getAssets(), "fonts/material_symbols_rounded_filled.ttf");
         language = prefs.getString("language", "en");
         largeText = prefs.getBoolean("largeText", false);
+        speakOnTap = prefs.getBoolean("speakOnTap", true);
+        speechRate = prefs.getFloat("speechRate", 1.0f);
         loadPhrases();
         if (state != null) {
             activeTab = state.getString("activeTab", "board"); activeCategory = state.getString("activeCategory", "All");
@@ -108,7 +112,7 @@ public class MainActivity extends Activity {
         }
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
-            if (ttsReady) tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX"));
+            if (ttsReady) { tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); tts.setSpeechRate(speechRate); }
         });
         buildScreen();
     }
@@ -125,6 +129,7 @@ public class MainActivity extends Activity {
         String[][] seed = {
             {"Needs", "🆘", "I need help", "Necesito ayuda"}, {"Needs", "⏳", "Please wait", "Espera, por favor"},
             {"Needs", "🫷", "Please give me some space", "Dame un poco de espacio, por favor"}, {"Needs", "🧣", "I need a blanket", "Necesito una manta"},
+            {"Needs", "☕", "I need a break", "Necesito un descanso"}, {"Needs", "🔋", "My device needs charging", "Necesito cargar mi dispositivo"},
             {"Needs", "🪑", "Help me sit down", "Ayúdame a sentarme"}, {"Needs", "🧍", "Help me stand up", "Ayúdame a ponerme de pie"},
             {"Needs", "📞", "Call someone I trust", "Llama a alguien de confianza"}, {"Needs", "🚪", "I need privacy", "Necesito privacidad"},
             {"Needs", "✋", "Please don't touch me", "Por favor, no me toques"}, {"Needs", "👀", "Move closer so I can see", "Acércate para que pueda verte"},
@@ -158,6 +163,8 @@ public class MainActivity extends Activity {
             {"People", "👁️", "Please face me when you speak", "Por favor, mírame al hablar"}, {"People", "🐢", "Please speak more slowly", "Habla más despacio, por favor"},
             {"People", "1️⃣", "Ask me one thing at a time", "Pregúntame una cosa a la vez"}, {"People", "⌛", "Give me time to answer", "Dame tiempo para responder"},
             {"People", "🙋", "Please let me answer", "Por favor, deja que responda"}, {"People", "🗣️", "Please don't speak for me", "Por favor, no hables por mí"},
+            {"People", "📱", "I communicate with this app", "Me comunico con esta aplicación"}, {"People", "💬", "Please talk to me, not about me", "Por favor, háblame a mí, no sobre mí"},
+            {"People", "✅", "I understand. I need time to answer.", "Entiendo. Necesito tiempo para responder."},
             {"People", "💡", "Please explain it another way", "Explícalo de otra manera, por favor"}, {"People", "👥", "I want to see my family", "Quiero ver a mi familia"},
             {"Choices", "✅", "Yes", "Sí"}, {"Choices", "❌", "No", "No"},
             {"Choices", "🤔", "I don't know", "No sé"}, {"Choices", "⏸️", "Not yet", "Todavía no"},
@@ -268,7 +275,7 @@ public class MainActivity extends Activity {
         flashcardIcon = new PhraseIcon(this, phrases.get(0));
         flashcardPhrase = text("", landscape ? 24 : 30, INK, true); flashcardPhrase.setGravity(Gravity.CENTER); flashcardPhrase.setMaxLines(3); flashcardPhrase.setPadding(0, dp(3), 0, dp(landscape ? 4 : 8)); flashcard.addView(flashcardPhrase);
         flashcardTranslation = text("", landscape ? 14 : 17, MUTED, false); flashcardTranslation.setGravity(Gravity.CENTER); flashcardTranslation.setMaxLines(3); flashcard.addView(flashcardTranslation);
-        TextView tapHint = text(language.equals("en") ? "TAP CARD TO SPEAK" : "TOCA PARA HABLAR", 10, BLUE, true); tapHint.setLetterSpacing(.1f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
+        TextView tapHint = text(language.equals("en") ? (speakOnTap ? "TAP CARD TO SPEAK" : "USE SPEAK BUTTON BELOW") : (speakOnTap ? "TOCA PARA HABLAR" : "USA EL BOTÓN HABLAR"), 10, BLUE, true); tapHint.setLetterSpacing(.1f); tapHint.setPadding(0, dp(landscape ? 5 : 18), 0, 0); flashcard.addView(tapHint);
         if (landscape) {
             flashcard.removeView(flashcardPhrase); flashcard.removeView(flashcardTranslation); flashcard.removeView(tapHint);
             LinearLayout cardBody = row(); cardBody.setGravity(Gravity.CENTER_VERTICAL);
@@ -277,7 +284,9 @@ public class MainActivity extends Activity {
             message.addView(flashcardPhrase); message.addView(flashcardTranslation); message.addView(tapHint);
             cardBody.addView(message, new LinearLayout.LayoutParams(0, -2, 1)); flashcard.addView(cardBody, params(-1, -2));
         } else flashcard.addView(flashcardIcon, 1, params(76, 76));
-        flashcard.setClickable(true); flashcard.setFocusable(true); flashcard.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); flashcard.setOnClickListener(v -> speakCurrentCard());
+        flashcard.setClickable(speakOnTap); flashcard.setFocusable(speakOnTap); flashcard.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        flashcard.setContentDescription(language.equals("en") ? (speakOnTap ? "Current phrase. Tap to speak." : "Current phrase. Use the Speak button below to hear it.") : (speakOnTap ? "Frase actual. Toca para escucharla." : "Frase actual. Usa el botón Hablar para escucharla."));
+        flashcard.setOnClickListener(v -> { if (speakOnTap) speakCurrentCard(); });
         flashcard.setOnTouchListener((view, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) { view.setTag(new float[]{event.getX(), event.getY()}); return true; }
             if (event.getAction() == MotionEvent.ACTION_UP) {
@@ -296,10 +305,17 @@ public class MainActivity extends Activity {
         cardCounter = text("", 14, MUTED, true); cardCounter.setGravity(Gravity.CENTER); paging.addView(cardCounter, params(landscape ? 90 : 110, landscape ? 42 : 50));
         nextCard = materialLabel("arrow_forward", landscape ? 22 : 24, BLUE); nextCard.setGravity(Gravity.CENTER); nextCard.setBackground(roundRect(0xffe9ebf3, 18)); nextCard.setContentDescription(language.equals("en") ? "Next card" : "Tarjeta siguiente"); nextCard.setOnClickListener(v -> changeCard(1)); paging.addView(nextCard, params(landscape ? 50 : 58, landscape ? 48 : 54));
         if (landscape) {
-            rightPane.addView(paging); LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(0, -2, .9f); leftParams.rightMargin = dp(12); content.addView(leftPane, leftParams);
+            rightPane.addView(paging); addSpeakCardButton(rightPane, landscape); LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(0, -2, .9f); leftParams.rightMargin = dp(12); content.addView(leftPane, leftParams);
             content.addView(rightPane, new LinearLayout.LayoutParams(0, -2, 1.7f)); root.addView(content, params(-1, -2));
-        } else root.addView(paging);
+        } else { root.addView(paging); addSpeakCardButton(root, landscape); }
         renderBoard();
+    }
+
+    private void addSpeakCardButton(LinearLayout parent, boolean landscape) {
+        Button button = actionButton(language.equals("en") ? "🔊  Speak this phrase" : "🔊  Hablar esta frase", true);
+        button.setContentDescription(language.equals("en") ? "Speak the current phrase" : "Hablar la frase actual");
+        LinearLayout.LayoutParams buttonParams = params(-1, landscape ? 48 : 54); buttonParams.topMargin = dp(landscape ? 6 : 8);
+        parent.addView(button, buttonParams); button.setOnClickListener(v -> speakCurrentCard());
     }
 
     private void buildMessageBuilderPage() {
@@ -438,6 +454,7 @@ public class MainActivity extends Activity {
     private void buildMyPhrasesPage() {
         pageHeading(language.equals("en") ? "Make it yours" : "Personaliza tu tablero",
                 language.equals("en") ? "Add phrases you use. Your choices stay on this device." : "Añade frases que uses. Se guardan en este dispositivo.");
+        addSpeechPreferences();
         Button add = actionButton(language.equals("en") ? "＋  Add a phrase" : "＋  Añadir frase", true); root.addView(add, params(-1, 52)); add.setOnClickListener(v -> addPhraseDialog());
         LinearLayout backupActions = row(); backupActions.setPadding(0, dp(9), 0, dp(4));
         Button export = actionButton(language.equals("en") ? "Back up" : "Crear copia", false);
@@ -459,6 +476,44 @@ public class MainActivity extends Activity {
         } else {
             for (Phrase phrase : custom) addCustomPhraseRow(phrase);
         }
+    }
+
+    private void addSpeechPreferences() {
+        LinearLayout panel = column(); panel.setPadding(dp(16), dp(15), dp(16), dp(15)); panel.setBackground(roundRect(0xffffffff, 18));
+        TextView title = text(language.equals("en") ? "Speech controls" : "Controles de voz", 17, INK, true); panel.addView(title);
+        TextView explanation = text(language.equals("en") ? "Choose when Say It speaks and how fast the voice sounds." : "Elige cuándo habla Say It y qué tan rápida suena la voz.", 14, MUTED, false); explanation.setLineSpacing(dp(2), 1f); explanation.setPadding(0, dp(4), 0, dp(10)); panel.addView(explanation);
+        Button tapMode = actionButton("", false); tapMode.setMinHeight(dp(56));
+        Runnable updateTapMode = () -> {
+            tapMode.setText(language.equals("en") ? (speakOnTap ? "Card tap speaks: On" : "Card tap speaks: Off") : (speakOnTap ? "Hablar al tocar: Sí" : "Hablar al tocar: No"));
+            tapMode.setContentDescription(language.equals("en")
+                    ? (speakOnTap ? "Speak when a phrase card is tapped. Tap to turn off." : "Do not speak when a phrase card is tapped. Tap to turn on.")
+                    : (speakOnTap ? "Hablar al tocar una tarjeta. Toca para desactivar." : "No hablar al tocar una tarjeta. Toca para activar."));
+        };
+        updateTapMode.run();
+        tapMode.setOnClickListener(v -> {
+            speakOnTap = !speakOnTap; prefs.edit().putBoolean("speakOnTap", speakOnTap).apply(); updateTapMode.run();
+            tapMode.announceForAccessibility(language.equals("en") ? (speakOnTap ? "Speaking when a card is tapped is on." : "Speaking when a card is tapped is off.") : (speakOnTap ? "Hablar al tocar está activado." : "Hablar al tocar está desactivado."));
+        });
+        panel.addView(tapMode, params(-1, 56));
+        TextView speedLabel = text(language.equals("en") ? "Speech speed" : "Velocidad de voz", 15, INK, true); speedLabel.setPadding(0, dp(14), 0, dp(2)); panel.addView(speedLabel);
+        TextView speedValue = text(speechRateLabel(), 14, MUTED, false); panel.addView(speedValue);
+        SeekBar speed = new SeekBar(this); speed.setMax(8); speed.setProgress(Math.max(0, Math.min(8, Math.round((speechRate - .6f) * 10))));
+        speed.setContentDescription(language.equals("en") ? "Speech speed. Adjust from slower to faster." : "Velocidad de voz. Ajusta entre más lenta y más rápida.");
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                speechRate = .6f + progress * .1f; prefs.edit().putFloat("speechRate", speechRate).apply(); speedValue.setText(speechRateLabel());
+                if (ttsReady) tts.setSpeechRate(speechRate);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+        });
+        panel.addView(speed, params(-1, 54));
+        LinearLayout speedEnds = row(); TextView slower = text(language.equals("en") ? "Slower" : "Más lenta", 12, MUTED, false); TextView faster = text(language.equals("en") ? "Faster" : "Más rápida", 12, MUTED, false); speedEnds.addView(slower, new LinearLayout.LayoutParams(0, -2, 1)); faster.setGravity(Gravity.RIGHT); speedEnds.addView(faster); panel.addView(speedEnds);
+        LinearLayout.LayoutParams panelParams = params(-1, -2); panelParams.bottomMargin = dp(12); root.addView(panel, panelParams);
+    }
+
+    private String speechRateLabel() {
+        return language.equals("en") ? String.format(Locale.US, "%.1fx", speechRate) : String.format(Locale.US, "%.1fx", speechRate).replace('.', ',');
     }
 
     private void buildPrintPage() {
@@ -646,7 +701,7 @@ public class MainActivity extends Activity {
     }
 
     private void toggleLanguage() { language = language.equals("en") ? "es" : "en"; prefs.edit().putString("language", language).apply(); if (ttsReady) tts.setLanguage(language.equals("en") ? Locale.US : new Locale("es", "MX")); buildScreen(); languageButton.announceForAccessibility(language.equals("en") ? "Language changed to English" : "Idioma cambiado a español"); }
-    private void speak(String value) { if (ttsReady) tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "sayit-phrase"); else Toast.makeText(this, language.equals("en") ? "Speech is not available on this device." : "La voz no está disponible en este dispositivo.", Toast.LENGTH_SHORT).show(); }
+    private void speak(String value) { if (ttsReady) { tts.setSpeechRate(speechRate); tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "sayit-phrase"); } else Toast.makeText(this, language.equals("en") ? "Speech is not available on this device." : "La voz no está disponible en este dispositivo.", Toast.LENGTH_SHORT).show(); }
 
     private void addPhraseDialog() {
         LinearLayout form = column(); form.setPadding(dp(22), dp(8), dp(22), 0);

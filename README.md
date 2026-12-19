@@ -1,6 +1,6 @@
 # Say It
 
-Current release: **1.2.3**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
+Current release: **1.3.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
 Say It is a free, offline-friendly English–Spanish communication app for people who find speaking difficult. Browse, search, and tap large phrase cards to display or speak messages when your device supports speech. Save favorites, add your own phrases, and print bilingual cards for use anywhere.
 
@@ -8,7 +8,7 @@ The project is an Android application built to make everyday communication more 
 
 ## Download
 
-Download [Say It 1.2.3](https://github.com/39ue9dire/sayit/releases/download/v1.2.3/sayit_1.2.3.apk) for Android 6.0 or newer, or read the [release notes](https://github.com/39ue9dire/sayit/releases/tag/v1.2.3).
+Download [Say It 1.3.0](https://github.com/39ue9dire/sayit/releases/download/v1.3.0/sayit_1.3.0.apk) for Android 6.0 or newer, or read the [release notes](https://github.com/39ue9dire/sayit/releases/tag/v1.3.0).
 
 ## Features
 
@@ -18,6 +18,8 @@ Download [Say It 1.2.3](https://github.com/39ue9dire/sayit/releases/download/v1.
 - Save favorite phrases for quick access
 - Add personal phrases with English and Spanish translations; they are saved on the device
 - Optional text-to-speech using Android's installed speech voices
+- Choose whether tapping a card speaks immediately; an explicit Speak button is always available
+- Adjust speech speed from slower to faster, saved on the device
 - Copy the current phrase with one tap
 - Increase on-screen text size using the header control
 - Back up and restore custom phrases and saved favorites as a portable JSON file
@@ -49,7 +51,7 @@ The app supports Android 6.0 (API 23) and later. The first build may need an int
 
 ## Privacy
 
-Say It does not require an account. The selected language, larger-text preference, favorite phrases, and custom phrases are stored locally on the device. Opening the creator's website or using a printer invokes the corresponding Android service.
+Say It does not require an account. The selected language, larger-text preference, speech-on-tap choice, speech speed, favorite phrases, and custom phrases are stored locally on the device. Opening the creator's website or using a printer invokes the corresponding Android service.
 
 ## Project details
 

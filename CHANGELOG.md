@@ -2,6 +2,14 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.3.0] — 2026-12-17
+
+- Added a dedicated Speak button for each phrase so speech does not depend on tapping the card.
+- Added an optional setting to turn card-tap speech on or off.
+- Added a persistent speech-speed control, from slower to faster, for supported device voices.
+- Added practical phrases about taking a break, charging the device, using AAC, and having time to respond.
+- Added English and Spanish labels and accessibility descriptions for the new controls.
+
 ## [1.2.3] — 2026-12-17
 
 - Kept all four bottom-navigation names visible with taller items and single-line labels.
