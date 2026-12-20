@@ -1,6 +1,6 @@
 # Say It
 
-Current source version: **1.4.0**. The latest published release is **1.3.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
+Current source version: **1.4.1**. The latest published release is **1.3.0**. See the [changelog](CHANGELOG.md). Say It uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
 Say It is a free, offline-friendly communication app for people who find speaking difficult. English and Mexican Spanish are built in; optional small language packs add starter phrases in more languages. Browse, search, and tap large phrase cards to display or speak messages when your device supports speech. Save favorites, add your own phrases, and print cards for use anywhere.
 
@@ -28,6 +28,7 @@ Download [Say It 1.3.0](https://github.com/39ue9dire/sayit/releases/download/v1.
 - Back up and restore custom phrases and saved favorites as a portable JSON file
 - Build a message from reusable bilingual cards, then undo, clear, speak, or copy it
 - Print bilingual communication cards using Android's print service
+- Read the creator's faith and service note on the About screen
 - Offline access to the board and saved phrases
 
 ## Build and run

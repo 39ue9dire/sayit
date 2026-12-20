@@ -2,6 +2,10 @@
 
 Say It follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## [1.4.1] — 2026-12-20
+
+- Added a bilingual faith and service note with 1 John 3:18 to the creator's About screen.
+
 ## [1.4.0] — 2026-12-19
 
 - Added downloadable, compact starter phrase packs for Mandarin, Hindi, Arabic, French, Bengali, and Portuguese.

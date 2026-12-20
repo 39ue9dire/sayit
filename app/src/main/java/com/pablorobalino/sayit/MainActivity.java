@@ -656,6 +656,19 @@ public class MainActivity extends Activity {
         TextView bio = text("I’m Pablo Robalino, a 13-year-old visual designer and web developer exploring how thoughtful technology can help people and communities.", 16, INK, false);
         bio.setLineSpacing(dp(4), 1f); bio.setPadding(0, dp(15), 0, dp(16)); root.addView(bio, params(-1, -2));
 
+        LinearLayout faithCard = column(); faithCard.setPadding(dp(16), dp(15), dp(16), dp(15)); faithCard.setBackground(roundRect(0xffeef0f7, 16));
+        TextView faithHeading = text(language.equals("en") ? "FAITH IN PRACTICE" : "FE EN ACCIÓN", 12, BLUE, true); faithCard.addView(faithHeading);
+        TextView faithText = text(language.equals("en")
+                ? "I follow Jesus, and my faith calls me to love my neighbor through practical service. Say It is one way I’m learning to do that, by supporting communication, choice, and dignity."
+                : "Sigo a Jesús, y mi fe me llama a amar al prójimo mediante el servicio práctico. Say It es una forma de vivirlo, apoyando la comunicación, la autonomía y la dignidad.", 14, INK, false);
+        faithText.setLineSpacing(dp(3), 1f); LinearLayout.LayoutParams faithTextParams = params(-1, -2); faithTextParams.topMargin = dp(8); faithCard.addView(faithText, faithTextParams);
+        TextView verse = text(language.equals("en")
+                ? "“Let us not love in word, neither in tongue; but in deed and in truth.”"
+                : "“No amemos de palabra ni de lengua, sino de obra y en verdad.”", 14, INK, false);
+        verse.setTypeface(Typeface.create("serif", Typeface.ITALIC)); verse.setLineSpacing(dp(3), 1f); LinearLayout.LayoutParams verseParams = params(-1, -2); verseParams.topMargin = dp(12); faithCard.addView(verse, verseParams);
+        TextView citation = text(language.equals("en") ? "1 John 3:18 · KJV" : "1 Juan 3:18 · RV1909", 11, BLUE, true); LinearLayout.LayoutParams citationParams = params(-1, -2); citationParams.topMargin = dp(7); faithCard.addView(citation, citationParams);
+        LinearLayout.LayoutParams faithCardParams = params(-1, -2); faithCardParams.topMargin = dp(5); faithCardParams.bottomMargin = dp(12); root.addView(faithCard, faithCardParams);
+
         TextView website = text("pablorobalino.com", 16, BLUE, true); website.setPaintFlags(website.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         website.setContentDescription(language.equals("en") ? "Open pablorobalino.com" : "Abrir pablorobalino.com"); website.setClickable(true); website.setFocusable(true);
         website.setOnClickListener(v -> openWebsite());
